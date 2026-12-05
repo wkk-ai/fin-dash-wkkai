@@ -242,7 +242,7 @@
     "projectedGrowth": "Crecimiento Proyectado",
     "compoundInterest": "Interés Compuesto + Aportes Mensuales",
     "invested": "Invertido",
-    "monthlyAdditionTooltip": "Valor por defecto = variación mensual del patrimonio (el mismo número de la tarjeta Variación Mensual)."
+    "monthlyAdditionTooltip": "Valor por defecto = promedio de lo que sobró de los ingresos (ingresos − consumo) en los últimos 6 meses con extracto. Sin extractos, usa la variación mensual del patrimonio."
   },
   "movements": {
     "title": "Movimientos",

@@ -242,7 +242,7 @@
     "projectedGrowth": "Projected Growth",
     "compoundInterest": "Compound Interest + Monthly Contributions",
     "invested": "Invested",
-    "monthlyAdditionTooltip": "Default = monthly wealth change (same number as the Monthly Variation card)."
+    "monthlyAdditionTooltip": "Default = average left over from income (income − spending) in the last 6 months with a statement. Without statements, it uses the monthly net worth change."
   },
   "movements": {
     "title": "Movements",

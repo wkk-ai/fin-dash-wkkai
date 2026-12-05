@@ -7,7 +7,8 @@ import { parseCustomDate, pickMonthlySnapshotDates } from "@/lib/utils";
 import DashboardSection from "@/components/DashboardSection";
 import ProjectionsSection from "@/components/ProjectionsSection";
 import FlowBridgeSection from "@/components/flow/FlowBridgeSection";
-import { fetchNetWorth } from "@/lib/supabase-data";
+import { fetchMovements, fetchNetWorth, movementToFlow } from "@/lib/supabase-data";
+import { addMonths, monthOf, summarize } from "@/lib/cashflow";
 import { applyValuation, useValuation } from "@/lib/valuation-context";
 
 export default function Home() {
@@ -19,6 +20,18 @@ export default function Home() {
   const [monthlyAdditionInput, setMonthlyAdditionInput] = useState<string | null>(null);
   const [annualRate, setAnnualRate] = useState<string>("10");
   const [yearsToProject, setYearsToProject] = useState<string>("10");
+  // Average monthly savings (income − spending) of the last 6 months that have the account statement.
+  const [avgSavings, setAvgSavings] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetchMovements().then(({ movements }) => {
+      const flows = movements.map(movementToFlow).filter((f) => f.txDate);
+      if (!flows.length) return;
+      const last = flows.map((f) => monthOf(f.txDate)).sort().pop()!;
+      const months = Array.from({ length: 6 }, (_, i) => summarize(flows, addMonths(last, -i))).filter((m) => m.income > 0);
+      if (months.length) setAvgSavings(Math.round(months.reduce((a, m) => a + m.savings, 0) / months.length));
+    }).catch(() => undefined);
+  }, []);
 
   const fetchData = async () => {
     try {
@@ -33,6 +46,8 @@ export default function Home() {
 
   // Default contribution = monthly wealth variation (same as dashboard MoM), in the chosen view
   const suggestedAddition = useMemo(() => {
+    // Market gains are already in the yearly rate; the contribution is new money saved each month.
+    if (avgSavings != null) return avgSavings;
     if (!data.length) return 1000;
     const uniqueDates = pickMonthlySnapshotDates(Array.from(new Set(data.map((d) => d.Date))));
     const dateValues: Record<string, number> = {};
@@ -42,7 +57,7 @@ export default function Home() {
     const currentWealth = dateValues[latestDateStr] || 0;
     const prevWealth = prevDateStr ? dateValues[prevDateStr] : 0;
     return uniqueDates.length > 1 ? Math.round(currentWealth - prevWealth) : 1000;
-  }, [data]);
+  }, [data, avgSavings]);
   // Until the user types a contribution, follow the suggestion (it changes with the view).
   const monthlyAddition = monthlyAdditionInput ?? String(suggestedAddition);
   const setMonthlyAddition = (v: string) => setMonthlyAdditionInput(v);

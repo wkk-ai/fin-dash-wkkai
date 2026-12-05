@@ -80,25 +80,27 @@ export default function Header() {
     return (
         <>
             <header className="fixed top-0 left-0 right-0 z-40 flex items-center justify-between border-b border-border bg-surface/80 backdrop-blur-md px-4 sm:px-6 py-3 lg:px-10 w-full">
-                <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                <div className="flex items-center gap-3 sm:gap-4 min-w-0 shrink-0">
                     <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/20 text-primary">
                         <span className="material-symbols-outlined text-2xl">grid_view</span>
                     </div>
-                    <h2 className="text-slate-900 dark:text-white text-lg sm:text-xl font-bold leading-tight tracking-tight truncate">
+                    <h2 className="text-slate-900 dark:text-white text-lg sm:text-xl font-bold leading-tight tracking-tight truncate hidden min-[480px]:block lg:hidden xl:block">
                         {t("app.name")}
                     </h2>
                 </div>
 
-                <div className="flex flex-1 justify-end items-center gap-2 sm:gap-6">
-                    <nav className="hidden md:flex gap-1 text-sm font-medium">
+                <div className="flex flex-1 justify-end items-center gap-2 lg:gap-4 min-w-0">
+                    <nav className="hidden lg:flex gap-1 text-sm font-medium">
                         {navLinks.map((link) => {
-                            const isActive = pathname === link.href;
+                            const isActive = cleanPath === link.href || (link.href === "/" && cleanPath === "/index");
                             return (
                                 <Link
                                     key={link.name}
                                     href={link.href}
+                                    title={link.name}
+                                    aria-label={link.name}
                                     className={cn(
-                                        "flex items-center px-4 py-2 transition-colors group",
+                                        "flex items-center px-2 min-[1800px]:px-4 py-2 transition-colors group",
                                         isActive
                                             ? "text-slate-900 dark:text-white"
                                             : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -113,7 +115,8 @@ export default function Header() {
                                         >
                                             {link.icon}
                                         </span>
-                                        <span className={cn("whitespace-nowrap select-none transition-all", isActive ? "font-bold" : "font-medium")}>
+                                        {/* Labels need ~1800px; below that only the open page keeps its name. */}
+                                        <span className={cn("whitespace-nowrap select-none transition-all", isActive ? "font-bold" : "font-medium hidden min-[1800px]:inline")}>
                                             {link.name}
                                         </span>
                                         {isActive && (
@@ -127,26 +130,29 @@ export default function Header() {
 
 
 
-                    <div className="h-6 w-px bg-border-light dark:bg-border-dark mx-2 hidden md:block"></div>
+                    <div className="h-6 w-px bg-border-light dark:bg-border-dark mx-1 hidden lg:block"></div>
 
                     <div className="flex items-center gap-2 sm:gap-3">
                         {showValuation && <ValuationToggle />}
 
                         <button
                             onClick={() => openEntry("ai")}
-                            className="flex items-center gap-2 rounded-lg border border-primary/50 bg-primary/10 px-2.5 sm:px-4 py-2 text-sm font-bold text-primary shadow-lg shadow-primary/10 hover:bg-primary/20 transition-all cursor-pointer"
+                            title={t("nav.aiImport")}
+                            className="flex items-center gap-2 rounded-lg border border-primary/50 bg-primary/10 px-2.5 2xl:px-4 py-2 text-sm font-bold text-primary shadow-lg shadow-primary/10 hover:bg-primary/20 transition-all cursor-pointer"
                             aria-label={t("nav.aiImport")}
                         >
                             <span className="material-symbols-outlined text-[20px]">auto_awesome</span>
-                            <span className="truncate hidden sm:inline">{t("nav.aiImport")}</span>
+                            <span className="truncate hidden 2xl:inline">{t("nav.aiImport")}</span>
                         </button>
 
                         <button
                             onClick={() => openEntry("intent")}
-                            className="hidden sm:flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all cursor-pointer"
+                            title={t("nav.newEntry")}
+                            aria-label={t("nav.newEntry")}
+                            className="hidden sm:flex items-center gap-2 rounded-lg bg-primary px-2.5 xl:px-4 py-2 text-sm font-bold text-white shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all cursor-pointer"
                         >
                             <span className="material-symbols-outlined text-[20px]">add</span>
-                            <span className="truncate">{t("nav.newEntry")}</span>
+                            <span className="truncate hidden xl:inline">{t("nav.newEntry")}</span>
                         </button>
 
                         <button
@@ -161,7 +167,9 @@ export default function Header() {
                             )}
                         </button>
 
-                        <LanguageSelector />
+                        <div className="hidden sm:block">
+                            <LanguageSelector />
+                        </div>
 
                         <Link
                             href="/settings"
@@ -177,7 +185,7 @@ export default function Header() {
 
             {/* Bottom Navigation for Mobile */}
             <nav 
-                className="md:hidden fixed bottom-0 left-0 right-0 z-50 flex items-center justify-between bg-surface border-t border-border px-4 pt-2 shadow-[0_-4px_10px_rgba(0,0,0,0.05)]"
+                className="lg:hidden fixed bottom-0 left-0 right-0 z-50 flex items-center justify-between bg-surface border-t border-border px-4 pt-2 shadow-[0_-4px_10px_rgba(0,0,0,0.05)]"
                 style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 8px)' }}
             >
                 {mobileLinks.slice(0, 2).map((link) => {
