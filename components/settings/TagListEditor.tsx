@@ -101,7 +101,7 @@ export function TagListEditor({
 
             <div className="relative">
                 <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-slate-400 pointer-events-none">search</span>
-                <input value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder={t("settings.searchTags")} className={cn("w-full pl-9", inputClass)} />
+                <input value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder={t("settings.searchTags")} className={cn(inputClass, "w-full pl-9")} />
             </div>
 
             <div className="flex gap-2">

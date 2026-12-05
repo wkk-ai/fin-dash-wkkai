@@ -1063,42 +1063,42 @@ export default function Portfolio() {
                 {/* Evolution Chart with Filters */}
                 {uniqueDates.length > 0 && (
                     <div className="min-w-0 rounded-xl bg-surface border border-border shadow-sm p-4 md:p-6 flex flex-col animate-in slide-in-from-bottom-6 fade-in duration-700">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
                             <h3 className="text-lg font-bold text-foreground">{t("portfolio.evolutionChart")}</h3>
-                            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                            <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center">
                                 <select
                                     value={filterClassification}
                                     onChange={(e) => setClassification(e.target.value)}
-                                    className="rounded-md border border-border bg-transparent px-2.5 py-1.5 text-sm text-foreground focus:border-primary focus:outline-none w-full min-w-0 sm:w-auto sm:min-w-[140px]"
+                                    className="rounded-md border border-border bg-transparent px-2.5 py-1.5 text-sm text-foreground focus:border-primary focus:outline-none w-full min-w-0 lg:w-auto lg:min-w-[140px]"
                                 >
                                     <option value="">{t("portfolio.allClassifications")}</option>
                                     {classifications.map((c) => (
                                         <option key={c} value={c}>{c}</option>
                                     ))}
                                 </select>
-                                <span className="text-slate-400 text-sm">/</span>
+                                <span className="hidden lg:inline text-slate-400 text-sm">/</span>
                                 <select
                                     value={filterInstitution}
                                     onChange={(e) => setInstitution(e.target.value)}
-                                    className="rounded-md border border-border bg-transparent px-2.5 py-1.5 text-sm text-foreground focus:border-primary focus:outline-none w-full min-w-0 sm:w-auto sm:min-w-[140px]"
+                                    className="rounded-md border border-border bg-transparent px-2.5 py-1.5 text-sm text-foreground focus:border-primary focus:outline-none w-full min-w-0 lg:w-auto lg:min-w-[140px]"
                                 >
                                     <option value="">{t("portfolio.allInstitutions")}</option>
                                     {institutionsList.map((i) => (
                                         <option key={i} value={i}>{i}</option>
                                     ))}
                                 </select>
-                                <span className="text-slate-400 text-sm">/</span>
+                                <span className="hidden lg:inline text-slate-400 text-sm">/</span>
                                 <select
                                     value={filterProductType}
                                     onChange={(e) => setProductTypeFilter(e.target.value)}
-                                    className="rounded-md border border-border bg-transparent px-2.5 py-1.5 text-sm text-foreground focus:border-primary focus:outline-none w-full min-w-0 sm:w-auto sm:min-w-[140px]"
+                                    className="rounded-md border border-border bg-transparent px-2.5 py-1.5 text-sm text-foreground focus:border-primary focus:outline-none w-full min-w-0 lg:w-auto lg:min-w-[140px]"
                                 >
                                     <option value="">{t("portfolio.allProductTypes")}</option>
                                     {productTypesList.map((p) => (
                                         <option key={p} value={p}>{p}</option>
                                     ))}
                                 </select>
-                                <span className="text-slate-400 text-sm">/</span>
+                                <span className="hidden lg:inline text-slate-400 text-sm">/</span>
                                 <select
                                     value={filterAsset}
                                     onChange={(e) => setFilterAsset(e.target.value)}

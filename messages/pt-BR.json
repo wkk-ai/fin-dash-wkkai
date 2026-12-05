@@ -242,7 +242,7 @@
     "projectedGrowth": "Crescimento Projetado",
     "compoundInterest": "Juros Compostos + Aportes Mensais",
     "invested": "Investido",
-    "monthlyAdditionTooltip": "Valor padrão = variação mensal do patrimônio (mesmo número do cartão Variação Mensal)."
+    "monthlyAdditionTooltip": "Valor padrão = média do que sobrou da renda (renda − consumo) nos últimos 6 meses com extrato. Sem extrato, usa a variação mensal do patrimônio."
   },
   "movements": {
     "title": "Movimentações",
