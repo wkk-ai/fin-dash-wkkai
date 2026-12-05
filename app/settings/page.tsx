@@ -23,7 +23,7 @@ import {
     fetchMovements as fetchMovementsData,
     fetchSettings as fetchSettingsData,
     replaceNetWorth,
-    replaceMovements as replaceMovementsData,
+    renameMovementCategory,
     replaceBudgets as replaceBudgetsData,
     saveCustomTags,
 } from "@/lib/supabase-data";
@@ -420,7 +420,7 @@ export default function SettingsPage() {
                 const updated = movements.map((m) =>
                     m.Category === oldName && m.Type === movType ? { ...m, Category: trimmed } : m
                 );
-                await replaceMovementsData(updated);
+                await renameMovementCategory(movType, oldName, trimmed);
                 setMovements(updated);
                 if (kind === "income") {
                     setDbIncomeCategories((prev) => prev.map((x) => (x === oldName ? trimmed : x)));
@@ -474,7 +474,7 @@ export default function SettingsPage() {
                 const updated = movements.map((m) =>
                     m.Category === from && m.Type === movType ? { ...m, Category: into } : m
                 );
-                await replaceMovementsData(updated);
+                await renameMovementCategory(movType, from, into);
                 setMovements(updated);
                 if (kind === "income") {
                     setDbIncomeCategories((prev) => prev.filter((x) => x !== from));

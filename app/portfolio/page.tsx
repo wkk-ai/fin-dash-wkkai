@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
+import MonthFlowStrip from "@/components/flow/MonthFlowStrip";
 import { AssetEntry } from "@/types/database";
 import { useTranslation } from "@/lib/i18n";
 import { formatMonthYear, parseCustomDate, pickMonthlySnapshotDates, formatSnapshotDate } from "@/lib/utils";
@@ -354,6 +355,8 @@ export default function Portfolio() {
                     </div>
                 </div>
             </div>
+
+            {currentDateStr && <MonthFlowStrip snapshotDate={currentDateStr} />}
 
             {sortedGrouped.length > 0 && totalWealth > 0 && (() => {
                 const composition = sortedGrouped.map(({ classification, classTotal }) => ({

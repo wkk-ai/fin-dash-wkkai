@@ -17,7 +17,7 @@
     "portfolio": "Portafolio",
     "settings": "Configuración",
     "addAsset": "Añadir Patrimonio",
-    "movements": "Movimientos",
+    "movements": "Flujo",
     "closeMenu": "Cerrar menú",
     "openMenu": "Abrir menú de navegación",
     "selectLanguage": "Seleccionar idioma",
@@ -388,5 +388,159 @@
     "title": "Cierre del mes",
     "short": "Capturas de los bancos",
     "subtitle": "Suelta las capturas de todos los bancos. FinTrack las lee, compara las sumas con los totales de cada banco y registra el mes en tu patrimonio. Las capturas se quedan en este dispositivo. Las pantallas de revisión están en portugués."
+  },
+  "flow": {
+    "title": "Flujo",
+    "subtitle": "Cuánto entró, cuánto gastaste y a dónde fue el resto.",
+    "emptyTitle": "Aún no hay movimientos",
+    "emptyDesc": "Importa el extracto de la cuenta y la factura de la tarjeta en el Cierre del mes.",
+    "importCta": "Importar extractos",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "noCategory": "Sin categoría",
+    "value": "Valor",
+    "kind": {
+      "income": "Ingreso",
+      "expense": "Gasto",
+      "transfer_internal": "Transferencia propia",
+      "invest_apply": "Inversión",
+      "invest_redeem": "Rescate",
+      "card_payment": "Pago de factura",
+      "coupon": "Cupón/dividendo",
+      "yield": "Rendimiento"
+    },
+    "kpi": {
+      "income": "Ingresos",
+      "incomeHint": "Salario y otras entradas reales",
+      "coupons": "+ {v} en cupones y dividendos",
+      "consumption": "Consumo",
+      "vsPrev": "{v} vs mes anterior",
+      "ofBudget": "{v} del presupuesto",
+      "savingsRate": "Tasa de ahorro",
+      "avg6": "Promedio de 6 meses: {v}",
+      "invested": "Invertido en el mes",
+      "investedHint": "Inversiones menos rescates"
+    },
+    "alerts": {
+      "title": "Atención",
+      "subtitle": "Lo que salió de lo normal",
+      "none": "Nada fuera de lo normal.",
+      "over_budget": "{name} pasó el presupuesto",
+      "over_budgetDetail": "{v} por encima",
+      "spike": "{name} subió mucho",
+      "spikeDetail": "{v} sobre el promedio de 3 meses",
+      "duplicate": "Cobro repetido: {name}",
+      "duplicateDetail": "{v} dos veces el mismo día",
+      "big_purchase": "Compra grande: {name}",
+      "big_purchaseDetail": "{v}, primera vez en este lugar"
+    },
+    "where": {
+      "title": "Gastos por categoría",
+      "subtitle": "Toca una categoría para ver a dónde fue. La marca es el presupuesto.",
+      "budget": "Presupuesto",
+      "none": "Sin gastos este mes."
+    },
+    "installments": {
+      "title": "Cuotas que aún vienen",
+      "subtitle": "{total} ya comprometidos en la tarjeta",
+      "none": "Sin cuotas abiertas.",
+      "left": "faltan {n} de {total}"
+    },
+    "indicators": {
+      "title": "Indicadores",
+      "reserve": "Reserva",
+      "months": "{n} meses",
+      "commitment": "Cuotas / ingresos",
+      "lottery": "Lotería en el mes",
+      "inYear": "{v} en el año",
+      "coupons": "Cupones y dividendos"
+    },
+    "recurring": {
+      "title": "Recurrentes",
+      "subtitle": "Cobros que se repiten, costo por mes",
+      "none": "Aún no hay meses suficientes.",
+      "weekly": "semanal"
+    },
+    "trend": {
+      "title": "Últimos 12 meses",
+      "subtitle": "Ingresos, consumo y tasa de ahorro"
+    },
+    "table": {
+      "title": "Movimientos",
+      "subtitle": "{n} líneas este mes",
+      "show": "Ver movimientos",
+      "hide": "Ocultar",
+      "search": "Buscar",
+      "remember": "Recordar la categoría para este comercio",
+      "all": "Todos",
+      "kind": "Tipo",
+      "category": "Categoría",
+      "delete": "Borrar",
+      "confirmDelete": "¿Borrar este movimiento?",
+      "empty": "Nada encontrado."
+    },
+    "import": {
+      "title": "Extractos del mes",
+      "subtitle": "Suelta juntos el CSV de la cuenta y el de la factura. Lo que la app ya conoce entra solo; tú revisas el resto.",
+      "drop": "Suelta los archivos CSV aquí o haz clic para elegir",
+      "dropHint": "Nubank: extracto de la cuenta (Data, Valor, Identificador, Descrição) y factura (date, title, amount)",
+      "onlyCsv": "Envía archivos .csv del extracto o de la factura.",
+      "unknown": "Formato no reconocido",
+      "lines": "{n} líneas",
+      "type": {
+        "nubank_conta": "Cuenta Nubank",
+        "nubank_cartao": "Factura de tarjeta Nubank"
+      },
+      "checkAccount": "Control de la cuenta",
+      "inOut": "Entradas {in} · Salidas {out} · Neto {net}",
+      "openBal": "Saldo inicial (opcional)",
+      "closeBal": "Saldo final (opcional)",
+      "balanceOk": "Cuadra: saldo inicial + movimientos = saldo final.",
+      "balanceOff": "No cuadra. Falta una línea o el período es otro.",
+      "checkCard": "Control de la tarjeta",
+      "cardTotal": "Compras en la factura: {total}",
+      "cardHint": "Compara con el total de la factura en la app del banco. Pagar la factura no cuenta como gasto.",
+      "needYou": "{n} líneas te necesitan",
+      "allKnown": "Todas las líneas ya tienen tipo y categoría",
+      "summary": "{total} nuevas · {dup} ya guardadas",
+      "showAll": "Ver todas",
+      "showNeed": "Solo las que te necesitan",
+      "unknownCredit": "crédito sin origen en el extracto",
+      "privacy": "Documento, agencia y cuenta se quitan antes de guardar. Los archivos no se guardan.",
+      "save": "Guardar {n} movimientos",
+      "saving": "Guardando…",
+      "saved": "{n} guardados, {dup} ya existían.",
+      "seeFlow": "Ver en Flujo",
+      "addAccountToo": "Consejo: importa también el extracto de la cuenta para ver ingresos, inversiones y tasa de ahorro."
+    },
+    "bridge": {
+      "title": "Flujo y patrimonio",
+      "subtitle": "De dónde vino la variación del patrimonio en {month}",
+      "open": "Abrir Flujo",
+      "delta": "Variación del patrimonio",
+      "deltaHint": "Entre los dos últimos cierres",
+      "chartTitle": "Lo que ahorraste × lo que hizo el mercado",
+      "chartSubtitle": "Variación del patrimonio = ahorro del mes + resto",
+      "savings": "Ahorro del mes (ingresos − consumo)",
+      "rest": "Resto (mercado, rendimiento, FGTS, pensión)",
+      "note": "El resto incluye también diferencias de fecha: los prints son de unos días después del fin de mes y el extracto va hasta el último día."
+    },
+    "strip": {
+      "title": "Flujo de {month}",
+      "invested": "Invertido",
+      "coupons": "Cupones",
+      "saved": "Ahorro",
+      "open": "Ver Flujo"
+    },
+    "split": {
+      "title": "A dónde fueron los ingresos",
+      "subtitle": "{v} entraron en el mes",
+      "spent": "Gastado",
+      "invested": "Invertido",
+      "left": "Quedó en la cuenta",
+      "fromBalance": "Salió del saldo",
+      "ofIncome": "{v} de los ingresos",
+      "note": "Las transferencias entre tus cuentas y el pago de la factura no entran aquí: lo que cuenta son las compras."
+    }
   }
 }

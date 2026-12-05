@@ -5,7 +5,7 @@ import { useTranslation } from "@/lib/i18n";
 import { parseCustomDate, firstOfMonthDbDate } from "@/lib/utils";
 import Portal from "./Portal";
 import { DataReviewModal, ProcessedRow } from "./DataReviewModal";
-import { fetchSettings as fetchSettingsData, appendNetWorth, appendNetWorthBatch, appendMovement, replaceNetWorth, replaceMovements } from "@/lib/supabase-data";
+import { fetchSettings as fetchSettingsData, appendNetWorth, appendNetWorthBatch, appendMovement, replaceNetWorth } from "@/lib/supabase-data";
 import { supabase } from "@/lib/supabase";
 
 interface Props {
@@ -187,7 +187,8 @@ export default function AIImportModal({ onClose }: Props) {
                 if (importType === "patrimonio") {
                     await replaceNetWorth(dataToSend as any);
                 } else {
-                    await replaceMovements(dataToSend as any);
+                    // Movements are never wiped: "overwrite" only applies to the portfolio snapshot.
+                    for (const m of dataToSend as any[]) await appendMovement(m);
                 }
             } else {
                 for (const r of currentData) {

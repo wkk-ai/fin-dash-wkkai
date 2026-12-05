@@ -17,7 +17,7 @@
     "portfolio": "Net Worth",
     "settings": "Settings",
     "addAsset": "Add Asset",
-    "movements": "Movements",
+    "movements": "Cash flow",
     "closeMenu": "Close menu",
     "openMenu": "Open navigation menu",
     "selectLanguage": "Select language",
@@ -388,5 +388,159 @@
     "title": "Month close",
     "short": "Bank screenshots",
     "subtitle": "Drop the screenshots of every bank. FinTrack reads them, checks the sums against the totals each bank shows and adds the month to your portfolio. Screenshots stay on this device. The checking screens are in Portuguese."
+  },
+  "flow": {
+    "title": "Cash flow",
+    "subtitle": "What came in, what you spent and where the rest went.",
+    "emptyTitle": "No entries yet",
+    "emptyDesc": "Import your account statement and card bill in Month close.",
+    "importCta": "Import statements",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "noCategory": "No category",
+    "value": "Value",
+    "kind": {
+      "income": "Income",
+      "expense": "Spending",
+      "transfer_internal": "Own transfer",
+      "invest_apply": "Investment",
+      "invest_redeem": "Redemption",
+      "card_payment": "Card bill payment",
+      "coupon": "Coupon/dividend",
+      "yield": "Yield"
+    },
+    "kpi": {
+      "income": "Income",
+      "incomeHint": "Salary and other real income",
+      "coupons": "+ {v} in coupons and dividends",
+      "consumption": "Spending",
+      "vsPrev": "{v} vs last month",
+      "ofBudget": "{v} of budget",
+      "savingsRate": "Savings rate",
+      "avg6": "6-month average: {v}",
+      "invested": "Invested this month",
+      "investedHint": "Investments minus redemptions"
+    },
+    "alerts": {
+      "title": "Heads up",
+      "subtitle": "What was out of the ordinary",
+      "none": "Nothing unusual.",
+      "over_budget": "{name} is over budget",
+      "over_budgetDetail": "{v} over",
+      "spike": "{name} jumped",
+      "spikeDetail": "{v} above the 3-month average",
+      "duplicate": "Repeated charge: {name}",
+      "duplicateDetail": "{v} twice on the same day",
+      "big_purchase": "Big purchase: {name}",
+      "big_purchaseDetail": "{v}, first time at this place"
+    },
+    "where": {
+      "title": "Spending by category",
+      "subtitle": "Tap a category to see where it went. The mark is the budget.",
+      "budget": "Budget",
+      "none": "No spending this month."
+    },
+    "installments": {
+      "title": "Installments still to come",
+      "subtitle": "{total} already committed on the card",
+      "none": "No open installments.",
+      "left": "{n} of {total} left"
+    },
+    "indicators": {
+      "title": "Indicators",
+      "reserve": "Emergency reserve",
+      "months": "{n} months",
+      "commitment": "Installments / income",
+      "lottery": "Lottery this month",
+      "inYear": "{v} this year",
+      "coupons": "Coupons and dividends"
+    },
+    "recurring": {
+      "title": "Recurring",
+      "subtitle": "Charges that repeat, cost per month",
+      "none": "Not enough months yet.",
+      "weekly": "weekly"
+    },
+    "trend": {
+      "title": "Last 12 months",
+      "subtitle": "Income, spending and savings rate"
+    },
+    "table": {
+      "title": "Entries",
+      "subtitle": "{n} lines this month",
+      "show": "Show entries",
+      "hide": "Hide",
+      "search": "Search",
+      "remember": "Remember the category for this merchant",
+      "all": "All",
+      "kind": "Kind",
+      "category": "Category",
+      "delete": "Delete",
+      "confirmDelete": "Delete this entry?",
+      "empty": "Nothing found."
+    },
+    "import": {
+      "title": "Month statements",
+      "subtitle": "Drop the account CSV and the card bill CSV together. What the app already knows goes in by itself; you only review the rest.",
+      "drop": "Drop the CSV files here or click to choose",
+      "dropHint": "Nubank: account statement (Data, Valor, Identificador, Descrição) and card bill (date, title, amount)",
+      "onlyCsv": "Send .csv statement or bill files.",
+      "unknown": "Unknown format",
+      "lines": "{n} lines",
+      "type": {
+        "nubank_conta": "Nubank account",
+        "nubank_cartao": "Nubank card bill"
+      },
+      "checkAccount": "Account check",
+      "inOut": "In {in} · Out {out} · Net {net}",
+      "openBal": "Opening balance (optional)",
+      "closeBal": "Closing balance (optional)",
+      "balanceOk": "Matches: opening balance + entries = closing balance.",
+      "balanceOff": "Does not match. A line is missing or the period differs.",
+      "checkCard": "Card check",
+      "cardTotal": "Purchases on the bill: {total}",
+      "cardHint": "Compare with the bill total in the bank app. Paying the bill does not count as spending.",
+      "needYou": "{n} lines need you",
+      "allKnown": "Every line already has a kind and category",
+      "summary": "{total} new · {dup} already saved",
+      "showAll": "Show all",
+      "showNeed": "Only the ones that need you",
+      "unknownCredit": "credit with no origin in the statement",
+      "privacy": "Document numbers, branch and account are removed before saving. Files are not stored.",
+      "save": "Save {n} entries",
+      "saving": "Saving…",
+      "saved": "{n} saved, {dup} already existed.",
+      "seeFlow": "See in Cash flow",
+      "addAccountToo": "Tip: import the account statement too to see income, investments and savings rate."
+    },
+    "bridge": {
+      "title": "Cash flow and net worth",
+      "subtitle": "Where the net worth change came from in {month}",
+      "open": "Open Cash flow",
+      "delta": "Net worth change",
+      "deltaHint": "Between the last two closes",
+      "chartTitle": "What you saved × what the market did",
+      "chartSubtitle": "Net worth change = month's savings + the rest",
+      "savings": "Month's savings (income − spending)",
+      "rest": "Rest (market, yield, FGTS, pension)",
+      "note": "The rest also includes date gaps: prints are taken a few days after month end and statements run to the last day."
+    },
+    "strip": {
+      "title": "Cash flow for {month}",
+      "invested": "Invested",
+      "coupons": "Coupons",
+      "saved": "Saved",
+      "open": "See Cash flow"
+    },
+    "split": {
+      "title": "Where the income went",
+      "subtitle": "{v} came in this month",
+      "spent": "Spent",
+      "invested": "Invested",
+      "left": "Stayed in the account",
+      "fromBalance": "Taken from balance",
+      "ofIncome": "{v} of income",
+      "note": "Transfers between your accounts and paying the card bill are left out: the purchases are what count."
+    }
   }
 }

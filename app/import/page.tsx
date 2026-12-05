@@ -5,6 +5,7 @@ import { useTranslation } from "@/lib/i18n";
 import { useAuth } from "@/components/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import { fetchNetWorth } from "@/lib/supabase-data";
+import StatementImport from "@/components/flow/StatementImport";
 import "./reader.css";
 
 const BASE = (process.env.NODE_ENV === "production" ? "/fin-dash-wkkai" : "") + "/reader/";
@@ -88,6 +89,9 @@ export default function ImportPage() {
                 <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-3xl">{t("closing.subtitle")}</p>
             </div>
             <div ref={ref} className="reader" />
+            <div id="extratos" className="mt-10 scroll-mt-24">
+                <StatementImport />
+            </div>
         </div>
     );
 }
