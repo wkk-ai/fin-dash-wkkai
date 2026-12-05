@@ -6,6 +6,7 @@ import { useTranslation } from "@/lib/i18n";
 import { parseCustomDate, pickMonthlySnapshotDates } from "@/lib/utils";
 import DashboardSection from "@/components/DashboardSection";
 import ProjectionsSection from "@/components/ProjectionsSection";
+import FlowBridgeSection from "@/components/flow/FlowBridgeSection";
 import { fetchNetWorth } from "@/lib/supabase-data";
 import { applyValuation, useValuation } from "@/lib/valuation-context";
 
@@ -121,6 +122,11 @@ export default function Home() {
             years: Number(yearsToProject)
           }}
         />
+      </section>
+
+      {/* Cash flow → net worth bridge */}
+      <section id="flow-bridge">
+        <FlowBridgeSection uniqueDates={uniqueDates} dateValues={dateValues} />
       </section>
 
       {/* Divider */}

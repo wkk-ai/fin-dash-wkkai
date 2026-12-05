@@ -20,6 +20,20 @@ export interface MovementEntry {
   Category: string;
   Type: 'Income' | 'Expense';
   Value: number;
+  /** Database id (present once saved). */
+  Id?: string;
+  /** Real transaction date, YYYY-MM-DD. */
+  TxDate?: string;
+  /** What the line is: spending, income, investment, card bill payment, own transfer, coupon... */
+  Kind?: import('@/lib/cashflow').Kind;
+  Source?: string;
+  ExternalId?: string | null;
+  Counterparty?: string | null;
+  Merchant?: string | null;
+  InstallmentN?: number | null;
+  InstallmentTotal?: number | null;
+  StatementMonth?: string | null;
+  Note?: string | null;
 }
 
 export interface BudgetEntry {

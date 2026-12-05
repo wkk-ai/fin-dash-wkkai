@@ -1,510 +1,390 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useTheme } from "next-themes";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Bar, BarChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useTranslation } from "@/lib/i18n";
-import { MovementEntry, BudgetEntry } from "@/types/database";
-import { formatMonthYear, parseCustomDate } from "@/lib/utils";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Cell, PieChart, Pie, ReferenceLine } from "recharts";
-import MovementsTable from "@/components/MovementsTable";
-import { fetchMovements as fetchMovementsData, fetchSettings as fetchSettingsData } from "@/lib/supabase-data";
+import { AssetEntry, BudgetEntry } from "@/types/database";
+import {
+    Flow, addMonths, alerts, avgSavingsRate, installmentPlans, installmentSchedule, lotteryTotals, merchantOf, monthOf,
+    monthsWithData, recurringCharges, reserveMonths, summarize, toIso,
+} from "@/lib/cashflow";
+import { fetchMovements, fetchNetWorth, movementToFlow } from "@/lib/supabase-data";
+import { Card, ChartTooltip, Kpi, monthLabel, pct, useFlowColors } from "@/components/flow/ui";
+import FlowTable from "@/components/flow/FlowTable";
+import { monthLabelTitle, prettyName } from "@/components/flow/ui";
 
-export default function MovementsPage() {
-    const { t, formatCurrency, formatCompactCurrency } = useTranslation();
-    const { resolvedTheme } = useTheme();
-    const isDark = resolvedTheme === "dark";
+/** Liquid money in the latest snapshot up to `month`: cash, caixinhas and cofrinhos. */
+function liquidOn(netWorth: AssetEntry[], month: string): number | null {
+    const byMonth: Record<string, AssetEntry[]> = {};
+    netWorth.forEach((a) => {
+        const iso = toIso(a.Date);
+        if (!iso) return;
+        (byMonth[monthOf(iso)] = byMonth[monthOf(iso)] || []).push(a);
+    });
+    const months = Object.keys(byMonth).filter((m) => m <= month).sort();
+    const last = months[months.length - 1];
+    if (!last) return null;
+    return byMonth[last].filter((a) => /caixinha|cofrinho|livre|conta corrente|saldo/i.test(`${a.Asset} ${a.ProductType}`)).reduce((s, a) => s + a.Value, 0);
+}
 
-    const [movements, setMovements] = useState<MovementEntry[]>([]);
+export default function FlowPage() {
+    const { t, formatCurrency, formatCompactCurrency, locale } = useTranslation();
+    const c = useFlowColors();
+    const [flows, setFlows] = useState<Flow[]>([]);
     const [budgets, setBudgets] = useState<BudgetEntry[]>([]);
-    const [settings, setSettings] = useState<any>(null);
+    const [netWorth, setNetWorth] = useState<AssetEntry[]>([]);
     const [loading, setLoading] = useState(true);
-    const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+    const [month, setMonth] = useState<string>("");
+    const [openCat, setOpenCat] = useState<string | null>(null);
+    const [showTable, setShowTable] = useState(false);
 
-    const tooltipBg = isDark ? "var(--surface)" : "#ffffff";
-    const tooltipBorder = isDark ? "var(--border)" : "#e2e8f0";
-    const tooltipLabelColor = isDark ? "#94a3b8" : "#64748b";
-    const tooltipTextColor = isDark ? "var(--foreground)" : "#0f172a";
-
-    const fetchData = async () => {
+    const load = useCallback(async () => {
         try {
-            const { movements: mvData, budgets: budData } = await fetchMovementsData();
-            setMovements(mvData);
-            setBudgets(budData);
-
-            const settingsData = await fetchSettingsData();
-            setSettings(settingsData);
-        } catch (error) {
-            console.error("Error fetching movements:", error);
+            const [{ movements, budgets }, nw] = await Promise.all([fetchMovements(), fetchNetWorth().catch(() => [])]);
+            setFlows(movements.map(movementToFlow).filter((f) => f.txDate));
+            setBudgets(budgets);
+            setNetWorth(nw);
+        } catch (e) {
+            console.error("Error loading cash flow:", e);
         } finally {
             setLoading(false);
         }
-    };
-
-    useEffect(() => {
-        fetchData();
-        window.addEventListener("movement-added", fetchData);
-        return () => window.removeEventListener("movement-added", fetchData);
     }, []);
 
-    // Filter movements globally based on selected categories
-    const filteredMovements = movements.filter(m => 
-        selectedCategories.length === 0 || selectedCategories.includes(m.Category)
-    );
+    useEffect(() => {
+        void load();
+        const onAdd = () => void load();
+        window.addEventListener("movement-added", onAdd);
+        return () => window.removeEventListener("movement-added", onAdd);
+    }, [load]);
 
-    // Process Data for KPIs
-    // Identify the latest month in the data
-    const getLatestDate = () => {
-        if (filteredMovements.length === 0) return new Date();
-        const dates = filteredMovements
-            .map(m => parseCustomDate(m.Date))
-            .filter(d => !isNaN(d.getTime()));
-        if (dates.length === 0) return new Date();
-        return new Date(Math.max(...dates.map(d => d.getTime())));
+    const months = useMemo(() => monthsWithData(flows), [flows]);
+
+    // Month from the link (?m=2026-11), else the latest month with data.
+    useEffect(() => {
+        if (!months.length) return;
+        const fromUrl = new URLSearchParams(window.location.search).get("m");
+        setMonth((cur) => (cur && months.includes(cur) ? cur : fromUrl && months.includes(fromUrl) ? fromUrl : months[months.length - 1]));
+    }, [months]);
+
+    const go = (m: string) => {
+        setMonth(m);
+        setOpenCat(null);
+        window.history.replaceState(null, "", `?m=${m}`);
     };
 
-    const latestDate = getLatestDate();
-    const currentMonth = latestDate.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
-    const currentYear = String(latestDate.getUTCFullYear()).slice(-2);
-
-    const prevMonthDate = new Date(Date.UTC(latestDate.getUTCFullYear(), latestDate.getUTCMonth() - 1, 1, 12, 0, 0));
-    const prevMonth = prevMonthDate.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
-    const prevYear = String(prevMonthDate.getUTCFullYear()).slice(-2);
-
-    const matchMonth = (dateStr: string, m: string, y: string) => {
-        const parts = dateStr.split('/'); // DD/MMM/YY
-        const monthPart = parts[1]?.replace(".", "")?.toLowerCase() || "";
-        const targetMonth = m.toLowerCase().replace(".", "");
-        return monthPart === targetMonth && parts[2] === y;
-    };
-
-    const currentMovements = filteredMovements.filter(m => matchMonth(m.Date, currentMonth, currentYear));
-    const previousMovements = filteredMovements.filter(m => matchMonth(m.Date, prevMonth, prevYear));
-
-    const getTotals = (list: MovementEntry[]) => {
-        const income = list.filter(m => m.Type === "Income").reduce((acc, m) => acc + m.Value, 0);
-        // Sum expenses and take absolute value to get a positive total for comparison
-        const expenses = Math.abs(list.filter(m => m.Type === "Expense").reduce((acc, m) => acc + m.Value, 0));
-        return { income, expenses, net: income - expenses };
-    };
-
-    const curr = getTotals(currentMovements);
-    // Remaining budget = what was budgeted for the month minus what was actually spent.
-    const totalBudget = budgets.reduce((acc, b) => acc + (Number(b.Budget) || 0), 0);
-    const remainingBudget = totalBudget - curr.expenses;
-    const prev = getTotals(previousMovements);
-
-    const calcVar = (c: number, p: number) => {
-        const current = Math.abs(c);
-        const previous = Math.abs(p);
-        return previous > 0 ? ((current - previous) / previous) * 100 : 0;
-    };
-
-    const incomeVar = calcVar(curr.income, prev.income);
-    const expenseVar = calcVar(curr.expenses, prev.expenses);
-    const savingsRate = curr.income > 0 ? (curr.net / curr.income) * 100 : 0;
-    const prevSavingsRate = prev.income > 0 ? (prev.net / prev.income) * 100 : 0;
-    const savingsVar = savingsRate - prevSavingsRate;
-
-    // Process Data for Income vs Expenses Bar Chart (aggregated by Month/Year)
-    const aggregatedByMonth: Record<string, { monthYear: string, income: number, expense: number, sortKey: string }> = {};
-    filteredMovements.forEach(m => {
-        const parts = m.Date.split('/'); // DD/MMM/YY
-        const monthYear = parts[1] + '/' + parts[2]; // MMM/YY
-
-        // Create a sort key based on YY/MM format
-        const monthMap: Record<string, string> = {
-            'jan': '01', 'feb': '02', 'mar': '03', 'apr': '04', 'may': '05', 'jun': '06',
-            'jul': '07', 'aug': '08', 'sep': '09', 'oct': '10', 'nov': '11', 'dec': '12',
-            'janeiro': '01', 'fevereiro': '02', 'março': '03', 'abril': '04', 'maio': '05', 'junho': '06',
-            'julho': '07', 'agosto': '08', 'setembro': '09', 'outubro': '10', 'novembro': '11', 'dezembro': '12',
-            '01': '01', '02': '02', '03': '03', '04': '04', '05': '05', '06': '06',
-            '07': '07', '08': '08', '09': '09', '10': '10', '11': '11', '12': '12'
+    const view = useMemo(() => {
+        if (!month) return null;
+        const s = summarize(flows, month);
+        const prev = summarize(flows, addMonths(month, -1));
+        const totalBudget = budgets.reduce((a, b) => a + (Number(b.Budget) || 0), 0);
+        const budgetMap = Object.fromEntries(budgets.map((b) => [b.Category, Number(b.Budget) || 0]));
+        const monthFlows = flows.filter((f) => monthOf(f.txDate) === month);
+        const schedule = installmentSchedule(flows, month);
+        const plans = installmentPlans(flows, month);
+        const liquid = liquidOn(netWorth, month);
+        const avgIncome3 = [0, 1, 2].map((i) => summarize(flows, addMonths(month, -i)).income).filter((v) => v > 0);
+        const incomeRef = avgIncome3.length ? avgIncome3.reduce((a, b) => a + b, 0) / avgIncome3.length : 0;
+        const trend = Array.from({ length: 12 }, (_, i) => addMonths(month, i - 11))
+            .map((m) => ({ m, s: summarize(flows, m) }))
+            .filter((x) => x.s.count > 0)
+            .map((x) => ({ month: monthLabel(x.m, locale, "short"), income: x.s.income, consumption: x.s.consumption, rate: x.s.savingsRate == null ? null : x.s.savingsRate * 100 }));
+        return {
+            s, prev, totalBudget, budgetMap, monthFlows, schedule, plans,
+            avg6: avgSavingsRate(flows, month, 6),
+            alerts: alerts(flows, month, budgets.map((b) => ({ category: b.Category, budget: Number(b.Budget) || 0 }))),
+            recurring: recurringCharges(flows, month),
+            lottery: lotteryTotals(flows, month),
+            reserve: liquid != null ? reserveMonths(flows, month, liquid) : null,
+            commitment: schedule.length && incomeRef > 0 ? schedule[0].value / incomeRef : null,
+            trend,
         };
-        const rawMonth = parts[1] ? parts[1].toLowerCase().replace(".", "") : "";
-        const monthNum = monthMap[rawMonth] || "00";
-        const sortKey = (parts[2] || "00") + monthNum;
+    }, [flows, budgets, netWorth, month, locale]);
 
-        if (!aggregatedByMonth[monthYear]) {
-            aggregatedByMonth[monthYear] = { monthYear, income: 0, expense: 0, sortKey };
-        }
-        if (m.Type === "Income") aggregatedByMonth[monthYear].income += m.Value;
-        else aggregatedByMonth[monthYear].expense += Math.abs(m.Value);
-    });
-    const barChartData = Object.values(aggregatedByMonth)
-        .sort((a, b) => a.sortKey.localeCompare(b.sortKey))
-        .map(d => ({ date: d.monthYear, income: d.income, expense: d.expense }))
-        .slice(-12); // Show last 12 months
+    const categories = useMemo(() => Array.from(new Set([...flows.map((f) => f.category), ...budgets.map((b) => b.Category)].filter(Boolean))), [flows, budgets]);
 
-    // Process Data for Spending by Category (Donut)
-    const categoryAgg: Record<string, number> = {};
-    currentMovements.filter(m => m.Type === "Expense").forEach(m => {
-        categoryAgg[m.Category] = (categoryAgg[m.Category] || 0) + Math.abs(m.Value);
-    });
-
-    const sortedAgg = Object.entries(categoryAgg)
-        .map(([name, value]) => ({ name, value }))
-        .sort((a, b) => b.value - a.value);
-
-    const topCategories = sortedAgg.slice(0, 6);
-    const othersValue = sortedAgg.slice(6).reduce((acc, curr) => acc + curr.value, 0);
-
-    const donutData = [...topCategories];
-    if (othersValue > 0) {
-        donutData.push({ name: t("movements.others") || "Outros", value: othersValue });
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center min-h-[400px]">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+            </div>
+        );
     }
 
-    // Categorical palette (validated for colour-blind separation): categories are identities, not alerts,
-    // so red stays reserved for overspending. "Outros" is neutral gray.
-    const DONUT_COLORS = isDark
-        ? ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#9085e9']
-        : ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#6250d6'];
-    const getDonutColor = (index: number, name: string) => {
-        if (name === (t("movements.others") || "Outros")) return '#94a3b8'; // Gray
-        return DONUT_COLORS[index % DONUT_COLORS.length];
-    };
+    if (!view) {
+        return (
+            <div className="flex flex-col items-center justify-center gap-4 py-20 px-6 text-center">
+                <span className="material-symbols-outlined text-[40px] text-slate-400">receipt_long</span>
+                <p className="text-base font-bold text-foreground">{t("flow.emptyTitle")}</p>
+                <p className="text-sm text-slate-500 max-w-sm">{t("flow.emptyDesc")}</p>
+                <Link href="/import#extratos" className="px-5 py-2.5 rounded-lg text-sm font-bold text-white bg-primary hover:bg-primary/90">{t("flow.importCta")}</Link>
+            </div>
+        );
+    }
 
-    // Process Budget vs Actual (Show all budgeted categories + unbudgeted ones with expenses)
-    const budgetMap: Record<string, number> = {};
-    budgets.forEach(b => budgetMap[b.Category] = b.Budget);
+    const { s, prev } = view;
+    const idx = months.indexOf(month);
 
-    // Only show categories that are enabled in settings and have a budget or have actual movements
-    const activeExpenseCategories = settings?.expenseCategories || [];
-    const allCategories = activeExpenseCategories;
+    // Where the income went: spending, investments and what stayed in the account (one bar, shares of income).
+    const totalIn = s.income + s.coupons;
+    const left = totalIn - s.consumption - s.investNet;
+    const split = [
+        { key: "spend", label: t("flow.split.spent"), value: s.consumption, color: c.spend },
+        { key: "invest", label: t("flow.split.invested"), value: Math.max(0, s.investNet), color: c.invest },
+        { key: "left", label: left >= 0 ? t("flow.split.left") : t("flow.split.fromBalance"), value: Math.abs(left), color: left >= 0 ? c.rest : c.over },
+    ].filter((x) => x.value > 0.005);
+    const splitBase = Math.max(totalIn, split.reduce((a, x) => a + x.value, 0)) || 1;
 
-    const budgetVsActual = allCategories.map((category: string) => ({
-        category,
-        actual: categoryAgg[category] || 0,
-        budget: budgetMap[category] || 0
-    })).sort((a: { budget: number }, b: { budget: number }) => b.budget - a.budget);
-
-    // Process Top Vendors (by Description)
-    const vendorAgg: Record<string, { value: number, count: number }> = {};
-    currentMovements.filter((m: MovementEntry) => m.Type === "Expense").forEach((m: MovementEntry) => {
-        if (!vendorAgg[m.Description]) vendorAgg[m.Description] = { value: 0, count: 0 };
-        vendorAgg[m.Description].value += Math.abs(m.Value);
-        vendorAgg[m.Description].count += 1;
-    });
-    const topVendors = Object.entries(vendorAgg)
-        .map(([name, stats]) => ({ name, ...stats }))
-        .sort((a, b) => b.value - a.value)
-        .slice(0, 5);
-
-    // Net Cash Flow (Monthly result)
-    const monthlyNetAgg: Record<string, { monthKey: string, date: string, income: number, expense: number }> = {};
-    filteredMovements.forEach(m => {
-        const dateObj = parseCustomDate(m.Date);
-        const monthKey = `${dateObj.getUTCFullYear()}-${(dateObj.getUTCMonth() + 1).toString().padStart(2, "0")}`;
-        const displayDate = formatMonthYear(dateObj, "pt-BR").replace(".", "");
-
-        if (!monthlyNetAgg[monthKey]) {
-            monthlyNetAgg[monthKey] = { monthKey, date: displayDate, income: 0, expense: 0 };
-        }
-        if (m.Type === "Income") monthlyNetAgg[monthKey].income += m.Value;
-        else monthlyNetAgg[monthKey].expense += Math.abs(m.Value);
-    });
-
-    const cashFlowData = Object.values(monthlyNetAgg)
-        .sort((a, b) => a.monthKey.localeCompare(b.monthKey))
-        .map(d => ({
-            date: d.date,
-            value: d.income - d.expense
-        }));
-
-    if (loading) return (
-        <div className="flex items-center justify-center min-h-[400px]">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-        </div>
-    );
+    const delta = (cur: number, before: number) => (before > 0 ? (cur - before) / before : null);
+    const consDelta = prev.count >= 20 && prev.income > 0 ? delta(s.consumption, prev.consumption) : null;
+    const maxCat = Math.max(1, ...s.byCategory.map((x) => Math.max(x.value, view.budgetMap[x.category] || 0)));
 
     return (
         <div className="flex flex-col gap-6 md:gap-8 min-w-0">
-            {/* Header Section */}
+            {/* Header */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("movements.title")}</h1>
-                    <div className="flex flex-wrap items-center gap-2 mt-1">
-                        <p className="text-sm text-slate-500 dark:text-slate-400">{t("movements.description")}</p>
-                        <span className="size-1 rounded-full bg-slate-400" />
-                        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-                            {latestDate.toLocaleDateString(t("nav.selectLanguage") === "English" ? "en-US" : "pt-BR", { month: "long", year: "numeric", timeZone: "UTC" })}
-                        </span>
+                    <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("flow.title")}</h1>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t("flow.subtitle")}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center rounded-xl border border-border bg-surface shadow-sm">
+                        <button type="button" disabled={idx <= 0} onClick={() => go(months[idx - 1])} className="p-2 text-slate-500 disabled:opacity-30" aria-label={t("flow.prevMonth")}>
+                            <span className="material-symbols-outlined">chevron_left</span>
+                        </button>
+                        <select value={month} onChange={(e) => go(e.target.value)} className="appearance-none bg-transparent px-1 py-2 text-sm font-semibold text-foreground text-center focus:outline-none cursor-pointer">
+                            {months.map((m) => <option key={m} value={m}>{monthLabelTitle(m, locale)}</option>)}
+                        </select>
+                        <button type="button" disabled={idx >= months.length - 1} onClick={() => go(months[idx + 1])} className="p-2 text-slate-500 disabled:opacity-30" aria-label={t("flow.nextMonth")}>
+                            <span className="material-symbols-outlined">chevron_right</span>
+                        </button>
                     </div>
+                    <Link href="/import#extratos" className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-bold text-white bg-primary hover:bg-primary/90 shadow-sm">
+                        <span className="material-symbols-outlined text-[18px]">upload_file</span>
+                        <span className="hidden sm:inline">{t("flow.importCta")}</span>
+                    </Link>
                 </div>
             </div>
 
-            {/* KPI Grid */}
+            {/* KPIs */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
-                {/* Total Income */}
-                <div className="group rounded-xl bg-surface p-4 md:p-6 shadow-sm border border-border hover:border-green-500/50 transition-all text-center md:text-left">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">{t("movements.totalIncome")}</p>
-                    <h3 className="text-lg md:text-2xl font-bold text-foreground tabular-nums truncate">{formatCurrency(curr.income)}</h3>
-                    <div className={`mt-2 flex items-start md:items-center justify-center md:justify-start gap-1 text-[11px] md:text-xs font-bold leading-tight ${incomeVar >= 0 ? "text-green-500" : "text-red-500"}`}>
-                        <span className="material-symbols-outlined text-sm">{incomeVar >= 0 ? "trending_up" : "trending_down"}</span>
-                        <span>{incomeVar >= 0 ? "+" : ""}{incomeVar.toFixed(1)}% {t("movements.vsLastMonth")}</span>
-                    </div>
-                </div>
-                {/* Total Expenses */}
-                <div className="group rounded-xl bg-surface p-4 md:p-6 shadow-sm border border-border hover:border-red-500/50 transition-all text-center md:text-left">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">{t("movements.totalExpenses")}</p>
-                    <h3 className="text-lg md:text-2xl font-bold text-foreground tabular-nums truncate">{formatCurrency(curr.expenses)}</h3>
-                    <div className={`mt-2 flex items-start md:items-center justify-center md:justify-start gap-1 text-[11px] md:text-xs font-bold leading-tight ${expenseVar <= 0 ? "text-green-500" : "text-red-500"}`}>
-                        <span className="material-symbols-outlined text-sm">{expenseVar <= 0 ? "trending_down" : "trending_up"}</span>
-                        <span>{expenseVar >= 0 ? "+" : ""}{expenseVar.toFixed(1)}% {t("movements.vsLastMonth")}</span>
-                    </div>
-                </div>
-                {/* Savings Rate */}
-                <div className="group rounded-xl bg-surface p-4 md:p-6 shadow-sm border border-border hover:border-primary/50 transition-all text-center md:text-left">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">{t("movements.savingsRate")}</p>
-                    <h3 className="text-lg md:text-2xl font-bold text-foreground tabular-nums truncate">{savingsRate.toFixed(1)}%</h3>
-                    <div className={`mt-2 flex items-start md:items-center justify-center md:justify-start gap-1 text-[11px] md:text-xs font-bold leading-tight ${savingsVar >= 0 ? "text-green-500" : "text-red-500"}`}>
-                        <span className="material-symbols-outlined text-sm">{savingsVar >= 0 ? "ads_click" : "trending_down"}</span>
-                        <span>{savingsVar >= 0 ? "+" : ""}{savingsVar.toFixed(1)}% {t("movements.fromLastMonth")}</span>
-                    </div>
-                </div>
-                {/* Remaining Budget */}
-                <div className="group rounded-xl bg-surface p-4 md:p-6 shadow-sm border border-border hover:border-primary/50 transition-all text-center md:text-left">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">{t("movements.remainingBudget")}</p>
-                    <h3 className={`text-lg md:text-2xl font-bold tabular-nums truncate ${totalBudget > 0 && remainingBudget < 0 ? "text-red-500" : "text-foreground"}`}>
-                        {totalBudget > 0 ? formatCurrency(remainingBudget) : "—"}
-                    </h3>
-                    <div className="mt-2 flex items-center justify-center md:justify-start gap-1 text-[11px] md:text-xs font-bold text-slate-500">
-                        <span className="material-symbols-outlined text-sm">event</span>
-                        <span className="truncate">{totalBudget > 0 ? t("movements.ofBudget", { amount: formatCurrency(totalBudget) }) : `${currentMonth} ${latestDate.getUTCFullYear()}`}</span>
-                    </div>
-                </div>
+                <Kpi label={t("flow.kpi.income")} value={formatCurrency(s.income)} hint={s.coupons > 0 ? t("flow.kpi.coupons", { v: formatCurrency(s.coupons) }) : t("flow.kpi.incomeHint")} />
+                <Kpi
+                    label={t("flow.kpi.consumption")}
+                    value={formatCurrency(s.consumption)}
+                    hint={consDelta != null ? t("flow.kpi.vsPrev", { v: `${consDelta >= 0 ? "+" : ""}${pct(consDelta)}` }) : view.totalBudget > 0 ? t("flow.kpi.ofBudget", { v: pct(s.consumption / view.totalBudget) }) : undefined}
+                    tone={consDelta != null && consDelta > 0.15 ? "bad" : "default"}
+                />
+                <Kpi label={t("flow.kpi.savingsRate")} value={pct(s.savingsRate)} hint={t("flow.kpi.avg6", { v: pct(view.avg6) })} tone={s.savingsRate != null && view.avg6 != null && s.savingsRate >= view.avg6 ? "good" : "default"} />
+                <Kpi label={t("flow.kpi.invested")} value={formatCurrency(s.investNet)} hint={t("flow.kpi.investedHint")} />
             </div>
 
-            {/* Charts Row 1 */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Income vs Expenses */}
-                <div className="rounded-xl bg-surface border border-border shadow-sm p-6 flex flex-col min-h-[400px]">
-                    <div className="flex justify-between items-center mb-6">
-                        <div>
-                            <h3 className="text-lg font-bold text-foreground">{t("movements.incomeVsExpenses")}</h3>
-                            <p className="text-xs text-slate-500">{t("movements.incomeVsExpensesDesc")}</p>
-                        </div>
-                        <div className="flex gap-4">
-                            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
-                                <div className="size-2 rounded-full bg-green-400" /> {t("movements.income")}
-                            </div>
-                            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
-                                <div className="size-2 rounded-full bg-red-400" /> {t("movements.expense")}
-                            </div>
-                        </div>
-                    </div>
-                    <div className="flex-1">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={barChartData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.1} />
-                                <XAxis dataKey="date" fontSize={11} tickLine={false} axisLine={false} tickMargin={10} />
-                                <YAxis fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatCompactCurrency(v)} width={88} />
-                                <RechartsTooltip
-                                    cursor={{ fill: 'transparent' }}
-                                    content={({ active, payload }) => {
-                                        if (!active || !payload?.length) return null;
-                                        return (
-                                            <div className="rounded-lg px-3 py-2 border shadow-lg" style={{ backgroundColor: tooltipBg, borderColor: tooltipBorder, color: tooltipTextColor }}>
-                                                <p className="text-xs font-bold mb-1" style={{ color: tooltipLabelColor }}>{payload[0].payload.date}</p>
-                                                {payload.map((entry: any, i: number) => (
-                                                    <p key={i} className="text-xs font-medium">
-                                                        <span style={{ color: entry.dataKey === "income" ? "#34d399" : "#f87171" }}>
-                                                            {entry.name || entry.dataKey} : {formatCurrency(entry.value)}
-                                                        </span>
-                                                    </p>
-                                                ))}
-                                            </div>
-                                        );
-                                    }}
-                                />
-                                <Bar dataKey="income" fill="#34d399" radius={[4, 4, 0, 0]} barSize={40} />
-                                <Bar dataKey="expense" fill="#f87171" radius={[4, 4, 0, 0]} barSize={40} />
-                            </BarChart>
-                        </ResponsiveContainer>
-                    </div>
-                </div>
-
-                {/* Spending by Category */}
-                <div className="rounded-xl bg-surface border border-border shadow-sm p-6 flex flex-col min-h-[400px]">
-                    <h3 className="text-lg font-bold text-foreground mb-6">{t("movements.spendingByCategory")}</h3>
-                    <div className="flex-1 flex flex-col md:flex-row items-center gap-8">
-                        <div className="relative size-48 shrink-0">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChart>
-                                    <Pie
-                                        data={donutData}
-                                        innerRadius={60}
-                                        outerRadius={80}
-                                        paddingAngle={5}
-                                        dataKey="value"
-                                        stroke="none"
-                                    >
-                                        {donutData.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={getDonutColor(index, entry.name)} />
-                                        ))}
-                                    </Pie>
-                                    <RechartsTooltip
-                                        content={({ active, payload }) => {
-                                            if (!active || !payload?.length) return null;
-                                            const { name, value } = payload[0].payload;
-                                            const idx = donutData.findIndex((d) => d.name === name);
-                                            const segmentColor = idx >= 0 ? getDonutColor(idx, name) : tooltipTextColor;
-                                            return (
-                                                <div
-                                                    className="rounded-lg px-3 py-2 shadow-lg border"
-                                                    style={{
-                                                        zIndex: 9999,
-                                                        backgroundColor: tooltipBg,
-                                                        borderColor: tooltipBorder,
-                                                    }}
-                                                >
-                                                    <span style={{ color: segmentColor, fontWeight: 700 }}>{name}</span>
-                                                    <span className="text-sm font-medium" style={{ color: tooltipTextColor }}> : {formatCurrency(value)}</span>
-                                                </div>
-                                            );
-                                        }}
-                                        wrapperStyle={{ zIndex: 9999 }}
-                                    />
-                                </PieChart>
-                            </ResponsiveContainer>
-                            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                                <span className="text-xl font-bold text-foreground">{formatCurrency(curr.expenses / 1000)}k</span>
-                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{t("movements.totalExpenses")}</span>
-                            </div>
-                        </div>
-                        <div className="flex-1 space-y-4 w-full">
-                            {donutData.map((entry: any, index: number) => (
-                                <div key={entry.name} className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        <div className="size-2 rounded-full" style={{ backgroundColor: getDonutColor(index, entry.name) }} />
-                                        <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{entry.name}</span>
-                                    </div>
-                                    <span className="text-sm font-bold text-foreground">{((entry.value / curr.expenses) * 100).toFixed(0)}%</span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Charts Row 2 */}
+            {/* Waterfall + alerts */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Budget vs Actual */}
-                <div className="lg:col-span-1 rounded-xl bg-surface border border-border shadow-sm p-6 flex flex-col h-[400px]">
-                    <h3 className="text-lg font-bold text-foreground mb-6">{t("movements.budgetVsActual")}</h3>
-                    <div className="flex-1 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800 space-y-6">
-                        {budgetVsActual.map((item: { category: string; actual: number; budget: number }) => {
-                            const actualPct = item.budget > 0 ? (item.actual / item.budget) * 100 : (item.actual > 0 ? 100 : 0);
-                            const displayPct = Math.min(100, actualPct);
-                            const isOver = item.actual > item.budget && item.budget > 0;
-                            const badgeColorClass = isOver ? "bg-red-500/10 text-red-500" : "bg-blue-500/10 text-blue-500";
-
-                            return (
-                                <div key={item.category}>
-                                    <div className="flex justify-between items-center text-sm mb-2.5">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-foreground font-medium">{item.category}</span>
-                                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${badgeColorClass}`}>
-                                                {actualPct.toFixed(0)}%
-                                            </span>
-                                        </div>
-                                        <span className={`font-bold ${isOver ? "text-red-500" : "text-slate-400"}`}>
-                                            {formatCurrency(item.actual)} <span className="text-slate-500 font-normal">/ {formatCurrency(item.budget)}</span>
-                                        </span>
-                                    </div>
-                                    <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                        <div
-                                            className="h-full transition-all duration-1000 rounded-full"
-                                            style={{
-                                                width: `${displayPct}%`,
-                                                backgroundColor: isOver ? "#ef4444" : "#3b82f6"
-                                            }}
-                                        />
-                                    </div>
-                                    {isOver && (
-                                        <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold text-red-500 uppercase tracking-widest">
-                                            <span className="material-symbols-outlined text-[14px]">warning</span>
-                                            {t("movements.overspent").replace("{amount}", formatCurrency(item.actual - item.budget))}
-                                        </div>
-                                    )}
-                                </div>
-                            );
-                        })}
+                <Card className="lg:col-span-2" title={t("flow.split.title")} subtitle={t("flow.split.subtitle", { v: formatCurrency(totalIn) })}>
+                    <div className="flex h-10 w-full gap-[3px] overflow-hidden rounded-lg" role="img" aria-label={t("flow.split.title")}>
+                        {split.map((x) => (
+                            <div key={x.key} className="h-full first:rounded-l-lg last:rounded-r-lg" style={{ width: `${(x.value / splitBase) * 100}%`, minWidth: 4, background: x.color }} title={`${x.label}: ${formatCurrency(x.value)}`} />
+                        ))}
                     </div>
-                </div>
-
-                {/* Top Vendors */}
-                <div className="lg:col-span-1 rounded-xl bg-surface border border-border shadow-sm p-6 flex flex-col h-[400px]">
-                    <h3 className="text-lg font-bold text-foreground mb-6">{t("movements.topVendors")}</h3>
-                    <div className="flex-1 space-y-3">
-                        {topVendors.map((vendor) => (
-                            <div key={vendor.name} className="group relative flex items-center gap-3 p-2 rounded-lg bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border border-transparent hover:border-border">
-                                <div className="size-8 rounded-lg bg-surface border border-border flex items-center justify-center text-slate-400">
-                                    <span className="material-symbols-outlined" style={{ fontSize: 18 }}>shopping_cart</span>
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-bold text-foreground truncate cursor-help">{vendor.name}</p>
-                                    <p className="text-xs text-slate-500"><span className="font-bold text-slate-700 dark:text-slate-300">{vendor.count}</span> {t("movements.transactions")}</p>
-                                </div>
-                                <span className="text-sm font-bold text-red-500">-{formatCurrency(vendor.value)}</span>
-
-                                {/* Custom Fast Tooltip */}
-                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-slate-900 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-75 pointer-coarse:hidden pointer-events-none z-50 whitespace-normal min-w-[200px] max-w-[300px]">
-                                    {vendor.name}
-                                    <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 border-4 border-transparent border-t-slate-900" />
-                                </div>
+                    <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-5">
+                        {split.map((x) => (
+                            <div key={x.key} className="min-w-0">
+                                <p className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                    <span className="size-2.5 rounded-sm shrink-0" style={{ background: x.color }} />{x.label}
+                                </p>
+                                <p className="text-xl font-bold text-foreground tabular-nums mt-1">{formatCurrency(x.value)}</p>
+                                <p className="text-xs text-slate-500 tabular-nums">{totalIn > 0 ? t("flow.split.ofIncome", { v: pct(x.value / totalIn, 1) }) : ""}</p>
                             </div>
                         ))}
                     </div>
-                </div>
+                    <p className="text-xs text-slate-500 mt-6">{t("flow.split.note")}</p>
+                </Card>
 
-                {/* Net Cash Flow */}
-                <div className="lg:col-span-1 rounded-xl bg-surface border border-border shadow-sm p-6 flex flex-col h-[400px]">
-                    <h3 className="text-lg font-bold text-foreground">{t("movements.netCashFlow")}</h3>
-                    <p className="text-xs text-slate-500 mb-6">{t("movements.netCashFlowDesc")}</p>
-                    <div className="flex-1">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={cashFlowData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? "#283039" : "#e2e8f0"} />
-                                <XAxis
-                                    dataKey="date"
-                                    axisLine={false}
-                                    tickLine={false}
-                                    tick={{ fontSize: 10, fill: '#64748b' }}
-                                    dy={5}
-                                />
-                                <YAxis fontSize={10} tickLine={false} axisLine={false} width={64} tick={{ fill: '#64748b' }} tickFormatter={(v) => formatCompactCurrency(v)} />
-                                <ReferenceLine y={0} stroke="#64748b" strokeWidth={1} />
-                                <RechartsTooltip
-                                    cursor={{ fill: isDark ? "rgba(255,255,255,0.04)" : "rgba(15,23,42,0.04)" }}
-                                    content={({ active, payload }) => {
-                                        if (!active || !payload?.length) return null;
-                                        return (
-                                            <div className="rounded-lg px-3 py-2 border shadow-lg" style={{ backgroundColor: tooltipBg, borderColor: tooltipBorder, color: tooltipTextColor }}>
-                                                <p className="text-xs font-bold mb-1" style={{ color: tooltipLabelColor }}>{payload[0].payload.date}</p>
-                                                <p className="text-xs font-medium">
-                                                    {t("movements.cash") || "Value"}: {formatCurrency(payload[0].value as number)}
-                                                </p>
-                                            </div>
-                                        );
-                                    }}
-                                />
-                                <Bar dataKey="value" radius={[4, 4, 4, 4]} maxBarSize={32}>
-                                    {cashFlowData.map((d, i) => (
-                                        <Cell key={`cf-${i}`} fill={d.value >= 0 ? "#22c55e" : "#ef4444"} />
-                                    ))}
-                                </Bar>
-                            </BarChart>
-                        </ResponsiveContainer>
-                    </div>
+                <Card title={t("flow.alerts.title")} subtitle={t("flow.alerts.subtitle")}>
+                    {view.alerts.length === 0 ? (
+                        <p className="text-sm text-slate-500">{t("flow.alerts.none")}</p>
+                    ) : (
+                        <ul className="flex flex-col gap-3">
+                            {view.alerts.map((a, i) => (
+                                <li key={i} className="flex items-start gap-3">
+                                    <span className={`material-symbols-outlined text-[20px] ${a.type === "over_budget" ? "text-red-500" : "text-amber-500"}`}>
+                                        {a.type === "over_budget" ? "warning" : a.type === "duplicate" ? "content_copy" : a.type === "spike" ? "trending_up" : "shopping_bag"}
+                                    </span>
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-semibold text-foreground">{t(`flow.alerts.${a.type}`, { name: a.title })}</p>
+                                        <p className="text-xs text-slate-500 tabular-nums">{t(`flow.alerts.${a.type}Detail`, { v: formatCurrency(a.value) })}</p>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Card>
+            </div>
+
+            {/* Where the money went */}
+            <Card title={t("flow.where.title")} subtitle={t("flow.where.subtitle")}>
+                <div className="flex flex-col gap-4">
+                    {s.byCategory.map((x, i) => {
+                        const budget = view.budgetMap[x.category] || 0;
+                        const over = budget > 0 && x.value > budget;
+                        const merchants = Object.entries(
+                            view.monthFlows.filter((f) => f.kind === "expense" && (f.category || "Sem categoria") === x.category)
+                                .reduce<Record<string, number>>((acc, f) => { const k = merchantOf(f.counterparty || f.description); acc[k] = (acc[k] || 0) - f.value; return acc; }, {}),
+                        ).sort((a, b) => b[1] - a[1]);
+                        return (
+                            <div key={x.category}>
+                                <button type="button" onClick={() => setOpenCat(openCat === x.category ? null : x.category)} className="w-full text-left group">
+                                    <div className="flex items-center justify-between text-sm mb-1.5 gap-3">
+                                        <span className="font-medium text-foreground flex items-center gap-1.5 min-w-0 flex-1">
+                                            <span className="size-2 rounded-full shrink-0" style={{ background: c.categorical[i % c.categorical.length] }} />
+                                            <span className="truncate">{x.category}</span>
+                                            <span className="material-symbols-outlined text-[16px] text-slate-400 opacity-0 group-hover:opacity-100">{openCat === x.category ? "expand_less" : "expand_more"}</span>
+                                        </span>
+                                        <span className={`tabular-nums font-bold shrink-0 ${over ? "text-red-500" : "text-foreground"}`}>
+                                            {formatCurrency(x.value)}
+                                            {budget > 0 && <span className="hidden sm:inline font-normal text-slate-500"> / {formatCurrency(budget)}</span>}
+                                        </span>
+                                    </div>
+                                    <div className="relative h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-visible">
+                                        <div className="h-full rounded-full" style={{ width: `${(x.value / maxCat) * 100}%`, background: over ? c.over : c.categorical[i % c.categorical.length] }} />
+                                        {budget > 0 && <div className="absolute -top-1 h-[18px] w-0.5 bg-foreground/60" style={{ left: `${(budget / maxCat) * 100}%` }} title={t("flow.where.budget")} />}
+                                    </div>
+                                </button>
+                                {openCat === x.category && (
+                                    <ul className="mt-3 ml-4 flex flex-col gap-1.5">
+                                        {merchants.map(([name, v]) => (
+                                            <li key={name} className="flex justify-between text-xs text-slate-600 dark:text-slate-300">
+                                                <span className="truncate">{prettyName(name)}</span>
+                                                <span className="tabular-nums">{formatCurrency(v)}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
+                        );
+                    })}
+                    {s.byCategory.length === 0 && <p className="text-sm text-slate-500">{t("flow.where.none")}</p>}
+                </div>
+            </Card>
+
+            {/* Commitments + recurring + indicators */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:items-start">
+                <Card className="lg:col-span-2" title={t("flow.installments.title")} subtitle={t("flow.installments.subtitle", { total: formatCurrency(view.plans.reduce((a, p) => a + p.remainingValue, 0)) })}>
+                    {view.schedule.length === 0 ? (
+                        <p className="text-sm text-slate-500">{t("flow.installments.none")}</p>
+                    ) : (
+                        <>
+                            <div className="h-[200px]">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={view.schedule.map((x) => ({ month: monthLabel(x.month, locale, "short"), value: x.value }))} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={c.grid} />
+                                        <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: c.axis }} />
+                                        <YAxis tickLine={false} axisLine={false} width={64} tick={{ fontSize: 11, fill: c.axis }} tickFormatter={(v) => formatCompactCurrency(v)} />
+                                        <Tooltip
+                                            cursor={{ fill: c.dark ? "rgba(255,255,255,0.04)" : "rgba(15,23,42,0.04)" }}
+                                            content={({ active, payload }) => active && payload?.length ? <ChartTooltip title={String(payload[0].payload.month)} rows={[{ label: t("flow.value"), value: formatCurrency(Number(payload[0].value)), color: c.spend }]} /> : null}
+                                        />
+                                        <Bar dataKey="value" fill={c.spend} radius={[3, 3, 0, 0]} maxBarSize={32} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            </div>
+                            <ul className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2">
+                                {view.plans.slice(0, 6).map((p) => (
+                                    <li key={`${p.merchant}${p.total}${p.perMonth}`} className="flex justify-between gap-3 text-xs">
+                                        <span className="truncate text-slate-600 dark:text-slate-300">{p.merchant} <span className="text-slate-400">· {t("flow.installments.left", { n: p.remaining, total: p.total })}</span></span>
+                                        <span className="tabular-nums font-semibold text-foreground">{formatCurrency(p.remainingValue)}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </>
+                    )}
+                </Card>
+
+                <div className="flex flex-col gap-6">
+                    <Card title={t("flow.indicators.title")}>
+                        <dl className="grid grid-cols-2 gap-4">
+                            <div>
+                                <dt className="text-xs text-slate-500">{t("flow.indicators.reserve")}</dt>
+                                <dd className="text-lg font-bold text-foreground tabular-nums">{view.reserve != null ? t("flow.indicators.months", { n: view.reserve.toLocaleString(locale, { maximumFractionDigits: 1 }) }) : "—"}</dd>
+                            </div>
+                            <div>
+                                <dt className="text-xs text-slate-500">{t("flow.indicators.commitment")}</dt>
+                                <dd className="text-lg font-bold text-foreground tabular-nums">{pct(view.commitment)}</dd>
+                            </div>
+                            <div>
+                                <dt className="text-xs text-slate-500">{t("flow.indicators.lottery")}</dt>
+                                <dd className="text-lg font-bold text-foreground tabular-nums">{formatCurrency(view.lottery.month)}</dd>
+                                <dd className="text-[11px] text-slate-500">{t("flow.indicators.inYear", { v: formatCurrency(view.lottery.year) })}</dd>
+                            </div>
+                            <div>
+                                <dt className="text-xs text-slate-500">{t("flow.indicators.coupons")}</dt>
+                                <dd className="text-lg font-bold text-foreground tabular-nums">{formatCurrency(s.coupons)}</dd>
+                            </div>
+                        </dl>
+                    </Card>
+                    <Card title={t("flow.recurring.title")} subtitle={t("flow.recurring.subtitle")}>
+                        {view.recurring.length === 0 ? (
+                            <p className="text-sm text-slate-500">{t("flow.recurring.none")}</p>
+                        ) : (
+                            <ul className="flex flex-col gap-2">
+                                {view.recurring.slice(0, 8).map((r) => (
+                                    <li key={r.merchant} className="flex justify-between gap-3 text-sm">
+                                        <span className="truncate text-foreground">{prettyName(r.merchant)}{r.perMonthCount >= 3 ? <span className="text-xs text-slate-400"> · {t("flow.recurring.weekly")}</span> : null}</span>
+                                        <span className="tabular-nums font-semibold text-foreground">{formatCurrency(r.monthly)}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Card>
                 </div>
             </div>
 
-            <MovementsTable 
-                movements={movements} 
-                onUpdate={fetchData} 
-                selectedCategories={selectedCategories}
-                onFilterChange={setSelectedCategories}
-            />
+            {/* 12-month trend */}
+            {view.trend.length > 1 && (
+                <Card title={t("flow.trend.title")} subtitle={t("flow.trend.subtitle")}>
+                    <div className="h-[260px]">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <ComposedChart data={view.trend} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={c.grid} />
+                                <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: c.axis }} />
+                                <YAxis yAxisId="v" tickLine={false} axisLine={false} width={72} tick={{ fontSize: 11, fill: c.axis }} tickFormatter={(v) => formatCompactCurrency(v)} />
+                                <YAxis yAxisId="r" orientation="right" tickLine={false} axisLine={false} width={40} domain={[0, 100]} tick={{ fontSize: 11, fill: c.axis }} tickFormatter={(v) => `${v}%`} />
+                                <Tooltip
+                                    content={({ active, payload }) => {
+                                        if (!active || !payload?.length) return null;
+                                        const p = payload[0].payload as (typeof view.trend)[number];
+                                        return (
+                                            <ChartTooltip title={p.month} rows={[
+                                                { label: t("flow.kpi.income"), value: formatCurrency(p.income), color: c.income },
+                                                { label: t("flow.kpi.consumption"), value: formatCurrency(p.consumption), color: c.spend },
+                                                { label: t("flow.kpi.savingsRate"), value: p.rate == null ? "—" : `${p.rate.toFixed(0)}%`, color: c.invest },
+                                            ]} />
+                                        );
+                                    }}
+                                />
+                                <Bar yAxisId="v" dataKey="income" fill={c.income} radius={[3, 3, 0, 0]} maxBarSize={22} />
+                                <Bar yAxisId="v" dataKey="consumption" fill={c.spend} radius={[3, 3, 0, 0]} maxBarSize={22} />
+                                <Line yAxisId="r" dataKey="rate" stroke={c.invest} strokeWidth={2} dot={{ r: 3 }} connectNulls />
+                            </ComposedChart>
+                        </ResponsiveContainer>
+                    </div>
+                </Card>
+            )}
+
+            {/* Lines */}
+            <Card
+                title={t("flow.table.title")}
+                subtitle={t("flow.table.subtitle", { n: view.monthFlows.length })}
+                action={
+                    <button type="button" onClick={() => setShowTable((v) => !v)} className="text-sm font-semibold text-primary hover:underline">
+                        {showTable ? t("flow.table.hide") : t("flow.table.show")}
+                    </button>
+                }
+            >
+                {showTable ? <FlowTable flows={view.monthFlows} categories={categories} onChanged={() => void load()} /> : <></>}
+            </Card>
         </div>
     );
 }
