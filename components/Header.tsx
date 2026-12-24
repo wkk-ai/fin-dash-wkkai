@@ -61,21 +61,22 @@ export default function Header() {
         return () => document.removeEventListener("click", handleClickOutside);
     }, [isNavOpen]);
 
-    // The market/curve switch only changes the dashboard and portfolio views.
+    // The market/curve switch only changes the dashboard, portfolio and plan views.
     const cleanPath = (pathname || "/").replace(/\.html$/, "").replace(/\/+$/, "") || "/";
-    const showValuation = cleanPath === "/" || cleanPath === "/index" || cleanPath === "/portfolio";
+    const showValuation = cleanPath === "/" || cleanPath === "/index" || cleanPath === "/portfolio" || cleanPath === "/plan";
 
     const navLinks = [
         { name: t("nav.dashboard"), href: "/", icon: "home" },
         { name: t("nav.portfolio"), href: "/portfolio", icon: "account_balance_wallet" },
         { name: t("nav.movements"), href: "/movements", icon: "swap_horiz" },
+        { name: t("nav.plan"), href: "/plan", icon: "flag" },
         { name: t("nav.closing"), href: "/import", icon: "document_scanner" },
         { name: t("nav.stocks"), href: "/stocks", icon: "candlestick_chart" },
         { name: t("nav.settings"), href: "/settings", icon: "settings" },
     ];
     // Phone bar has room for four: settings stays one tap away on the avatar.
-    // Fechamento is one tap away in the + button.
-    const mobileLinks = navLinks.filter((l) => l.href !== "/settings" && l.href !== "/import");
+    // Fechamento is one tap away in the + button, the plan on its dashboard card.
+    const mobileLinks = navLinks.filter((l) => l.href !== "/settings" && l.href !== "/import" && l.href !== "/plan");
 
     return (
         <>

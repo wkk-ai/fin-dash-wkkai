@@ -18,6 +18,12 @@
    Do instead: month labels only through `formatMonthYear(date, locale)` ("nov/26"); bar-chart y axes through `niceTicks`.
 8. **[2026-12-24] A section used `max-w-7xl` while its neighbours were full width**, so its edges did not line up.
    Do instead: sections inherit the page width; never add a second max-width inside a page.
+9. **[2026-12-24] Month labels piled on top of each other on a phone chart** (a fixed "every N points" tick step that only fit desktop).
+   Do instead: let the axis thin labels by itself (`interval="equidistantPreserveStart"` + `minTickGap`), or pass explicit evenly spaced `ticks`; look at every chart at 390px.
+10. **[2026-12-24] Typing in a number field glued new digits to the old value** (the field reformats on focus and loses the selection).
+   Do instead: select the field's content on focus; test fields by clicking and typing, not by setting the value.
+11. **[2026-12-24] Option text was cut inside narrow select boxes.**
+   Do instead: keep option labels to two or three words; check each select at 1280px and 390px.
 
 ## Data safety (added 2026-12-05)
 
@@ -29,11 +35,15 @@
    Do instead: the keep-alive must run a real database call (`rpc/keep_alive`) and fail loudly.
 4. **[2026-12-05] Bank descriptions carried CPF, branch and account numbers into the table.**
    Do instead: run `stripPii` before saving (the database trigger does it too); never put real statements in tests.
+5. **[2026-12-24] The Plan page (/plan) keeps every personal number in Supabase table `plan_settings` (one row per user).**
+   Do instead: never put plan numbers, names or spending lines in code, tests or commit text; defaults in `lib/plan.ts` stay generic zeros.
 
 ## User directives
 
 1. **[2026-12-24] On-screen text must be short.** Do instead: one short line per subtitle or hint; cut explanations.
 2. **[2026-12-24] Importing only the card bill makes a month look complete when it is not.** Do instead: views that need income show a month only when the account statement is there.
+3. **[2026-12-24] A feature should not be a loose page.** Do instead: feed it from data the app already has (latest closing, Fluxo averages, market/curve switch) and show it back on the pages it relates to (card on Dashboard, strip on Fluxo, same menu).
+4. **[2026-12-24] Local build needs care in the sandbox.** Do instead: Google Fonts is unreachable, so stub `next/font` in `app/layout.tsx` only for the build and restore it before committing; build in the repo itself (a linked `node_modules` fails); `rsync` is not installed, use `cp -r` or `tar`.
 
 ## Older notes
 

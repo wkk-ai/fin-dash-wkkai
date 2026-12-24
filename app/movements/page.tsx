@@ -7,26 +7,14 @@ import { useTranslation } from "@/lib/i18n";
 import { AssetEntry, BudgetEntry } from "@/types/database";
 import {
     Flow, addMonths, alerts, avgSavingsRate, installmentPlans, installmentSchedule, lotteryTotals, merchantOf, monthOf,
-    monthsWithData, recurringCharges, reserveMonths, summarize, toIso,
+    monthsWithData, recurringCharges, reserveMonths, summarize,
 } from "@/lib/cashflow";
 import { fetchMovements, fetchNetWorth, movementToFlow } from "@/lib/supabase-data";
+import { liquidOn } from "@/lib/networth";
 import { Card, ChartTooltip, Kpi, monthLabel, pct, useFlowColors } from "@/components/flow/ui";
 import FlowTable from "@/components/flow/FlowTable";
+import PlanFlowStrip from "@/components/plan/PlanFlowStrip";
 import { monthLabelTitle, niceTicks, prettyName } from "@/components/flow/ui";
-
-/** Liquid money in the latest snapshot up to `month`: cash, caixinhas and cofrinhos. */
-function liquidOn(netWorth: AssetEntry[], month: string): number | null {
-    const byMonth: Record<string, AssetEntry[]> = {};
-    netWorth.forEach((a) => {
-        const iso = toIso(a.Date);
-        if (!iso) return;
-        (byMonth[monthOf(iso)] = byMonth[monthOf(iso)] || []).push(a);
-    });
-    const months = Object.keys(byMonth).filter((m) => m <= month).sort();
-    const last = months[months.length - 1];
-    if (!last) return null;
-    return byMonth[last].filter((a) => /caixinha|cofrinho|livre|conta corrente|saldo/i.test(`${a.Asset} ${a.ProductType}`)).reduce((s, a) => s + a.Value, 0);
-}
 
 export default function FlowPage() {
     const { t, formatCurrency, formatCompactCurrency, locale } = useTranslation();
@@ -181,6 +169,9 @@ export default function FlowPage() {
                 <Kpi label={t("flow.kpi.savingsRate")} value={pct(s.savingsRate)} hint={t("flow.kpi.avg6", { v: pct(view.avg6) })} tone={s.savingsRate != null && view.avg6 != null && s.savingsRate >= view.avg6 ? "good" : "default"} />
                 <Kpi label={t("flow.kpi.invested")} value={formatCurrency(s.investNet)} hint={t("flow.kpi.investedHint")} />
             </div>
+
+            {/* Only with the account statement: a card bill alone would look like a cheap month. */}
+            {s.income > 0 && <PlanFlowStrip consumption={s.consumption} savings={s.savings} />}
 
             {/* Waterfall + alerts */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

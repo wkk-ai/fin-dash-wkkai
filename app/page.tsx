@@ -7,6 +7,7 @@ import { parseCustomDate, pickMonthlySnapshotDates } from "@/lib/utils";
 import DashboardSection from "@/components/DashboardSection";
 import ProjectionsSection from "@/components/ProjectionsSection";
 import FlowBridgeSection from "@/components/flow/FlowBridgeSection";
+import PlanHomeCard from "@/components/plan/PlanHomeCard";
 import { fetchMovements, fetchNetWorth, movementToFlow } from "@/lib/supabase-data";
 import { addMonths, monthOf, summarize } from "@/lib/cashflow";
 import { applyValuation, useValuation } from "@/lib/valuation-context";
@@ -137,6 +138,11 @@ export default function Home() {
             years: Number(yearsToProject)
           }}
         />
+      </section>
+
+      {/* Long-term plan: where this closing stands on the way to the goal */}
+      <section id="plan">
+        <PlanHomeCard uniqueDates={uniqueDates} dateValues={dateValues} />
       </section>
 
       {/* Cash flow → net worth bridge */}
