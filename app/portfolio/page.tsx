@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useMemo } from "react";
 import MonthFlowStrip from "@/components/flow/MonthFlowStrip";
+import PortfolioExtras from "@/components/hub/PortfolioExtras";
 import { AssetEntry } from "@/types/database";
 import { useTranslation } from "@/lib/i18n";
 import { formatMonthYear, parseCustomDate, pickMonthlySnapshotDates, formatSnapshotDate } from "@/lib/utils";
@@ -316,7 +317,7 @@ export default function Portfolio() {
     const sortedInstGrouped = buildInstitutionHierarchy(currentAssets);
 
     return (
-        <div className="mx-auto w-full min-w-0 max-w-7xl flex flex-col gap-6 md:gap-8">
+        <div className="w-full min-w-0 flex flex-col gap-6 md:gap-8">
             {/* Header Section */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 animate-in slide-in-from-bottom-2 fade-in duration-500">
                 <div className="min-w-0">
@@ -357,6 +358,8 @@ export default function Portfolio() {
             </div>
 
             {currentDateStr && <MonthFlowStrip snapshotDate={currentDateStr} />}
+
+            <PortfolioExtras />
 
             {sortedGrouped.length > 0 && totalWealth > 0 && (() => {
                 const composition = sortedGrouped.map(({ classification, classTotal }) => ({

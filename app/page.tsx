@@ -1,167 +1,85 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { AssetEntry } from "@/types/database";
+import Link from "next/link";
 import { useTranslation } from "@/lib/i18n";
-import { parseCustomDate, pickMonthlySnapshotDates } from "@/lib/utils";
-import DashboardSection from "@/components/DashboardSection";
-import ProjectionsSection from "@/components/ProjectionsSection";
-import FlowBridgeSection from "@/components/flow/FlowBridgeSection";
-import PlanHomeCard from "@/components/plan/PlanHomeCard";
-import { fetchMovements, fetchNetWorth, movementToFlow } from "@/lib/supabase-data";
-import { addMonths, monthOf, summarize } from "@/lib/cashflow";
-import { applyValuation, useValuation } from "@/lib/valuation-context";
+import { Kpi, monthLabel } from "@/components/flow/ui";
+import { useMoney } from "@/components/plan/ui";
+import { useHub } from "@/components/hub/useHub";
+import { AllocationCard, AttentionCard, BillsCard, PlanCard, ReserveCard, ReturnCard, SectionTitle, WealthCard, usePct } from "@/components/hub/cards";
 
+/** Home: one screen that sums up every area and sends you to the page that owns each number. */
 export default function Home() {
-  const { t } = useTranslation();
-  const { mode } = useValuation();
-  const [rawData, setRawData] = useState<AssetEntry[]>([]);
-  const data = useMemo(() => applyValuation(rawData, mode), [rawData, mode]);
-  const [loading, setLoading] = useState(true);
-  const [monthlyAdditionInput, setMonthlyAdditionInput] = useState<string | null>(null);
-  const [annualRate, setAnnualRate] = useState<string>("10");
-  const [yearsToProject, setYearsToProject] = useState<string>("10");
-  // Average monthly savings (income − spending) of the last 6 months that have the account statement.
-  const [avgSavings, setAvgSavings] = useState<number | null>(null);
+    const { t, locale } = useTranslation();
+    const money = useMoney();
+    const pct = usePct();
+    const h = useHub();
 
-  useEffect(() => {
-    fetchMovements().then(({ movements }) => {
-      const flows = movements.map(movementToFlow).filter((f) => f.txDate);
-      if (!flows.length) return;
-      const last = flows.map((f) => monthOf(f.txDate)).sort().pop()!;
-      const months = Array.from({ length: 6 }, (_, i) => summarize(flows, addMonths(last, -i))).filter((m) => m.income > 0);
-      if (months.length) setAvgSavings(Math.round(months.reduce((a, m) => a + m.savings, 0) / months.length));
-    }).catch(() => undefined);
-  }, []);
-
-  const fetchData = async () => {
-    try {
-      const dbData = await fetchNetWorth();
-      setRawData(dbData);
-      setLoading(false);
-    } catch (err) {
-      console.error("Failed to load data", err);
-      setLoading(false);
+    if (h.loading) {
+        return (
+            <div className="flex items-center justify-center min-h-[50vh]">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+            </div>
+        );
     }
-  };
 
-  // Default contribution = monthly wealth variation (same as dashboard MoM), in the chosen view
-  const suggestedAddition = useMemo(() => {
-    // Market gains are already in the yearly rate; the contribution is new money saved each month.
-    if (avgSavings != null) return avgSavings;
-    if (!data.length) return 1000;
-    const uniqueDates = pickMonthlySnapshotDates(Array.from(new Set(data.map((d) => d.Date))));
-    const dateValues: Record<string, number> = {};
-    data.forEach((d) => { dateValues[d.Date] = (dateValues[d.Date] || 0) + d.Value; });
-    const latestDateStr = uniqueDates[uniqueDates.length - 1];
-    const prevDateStr = uniqueDates.length > 1 ? uniqueDates[uniqueDates.length - 2] : null;
-    const currentWealth = dateValues[latestDateStr] || 0;
-    const prevWealth = prevDateStr ? dateValues[prevDateStr] : 0;
-    return uniqueDates.length > 1 ? Math.round(currentWealth - prevWealth) : 1000;
-  }, [data, avgSavings]);
-  // Until the user types a contribution, follow the suggestion (it changes with the view).
-  const monthlyAddition = monthlyAdditionInput ?? String(suggestedAddition);
-  const setMonthlyAddition = (v: string) => setMonthlyAdditionInput(v);
+    if (!h.snapshots.length) {
+        return (
+            <div className="flex flex-col items-center justify-center gap-4 py-20 px-6 text-center">
+                <span className="material-symbols-outlined text-[40px] text-slate-400">account_balance_wallet</span>
+                <div className="space-y-1 max-w-sm">
+                    <p className="text-base font-bold text-foreground">{t("home.noDataTitle")}</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{t("home.noDataDesc")}</p>
+                </div>
+                <Link href="/import" className="mt-1 px-5 py-2.5 rounded-lg text-sm font-bold text-white bg-primary hover:bg-primary/90 shadow-sm transition-colors">
+                    {t("home.addFirst")}
+                </Link>
+            </div>
+        );
+    }
 
-  useEffect(() => {
-    fetchData();
-    const handleAdd = () => fetchData();
-    window.addEventListener("asset-added", handleAdd);
-    return () => window.removeEventListener("asset-added", handleAdd);
-  }, []);
+    const m = h.month;
+    const budget = h.budgets.reduce((a, b) => a + b.budget, 0);
+    const pending = h.status.filter((s) => !s.done).pop();
 
-  if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
+        <div className="flex flex-col gap-5 md:gap-6 pb-20">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+                <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("hub.title")}</h1>
+                <Link href="/import" className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${pending ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"}`}>
+                    <span className="material-symbols-outlined text-[16px]">{pending ? "pending" : "check_circle"}</span>
+                    {pending ? t("hub.status.closeMonth", { month: monthLabel(pending.month, locale) }) : t("hub.status.allDone")}
+                </Link>
+            </div>
 
-  if (!data?.length) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-4 py-20 px-6 text-center">
-        <span className="material-symbols-outlined text-[40px] text-slate-400">account_balance_wallet</span>
-        <div className="space-y-1 max-w-sm">
-          <p className="text-base font-bold text-foreground">{t("home.noDataTitle")}</p>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{t("home.noDataDesc")}</p>
+            <div className="grid gap-4 md:gap-6 lg:grid-cols-3">
+                <WealthCard h={h} className="lg:col-span-2" />
+                <PlanCard h={h} />
+            </div>
+
+            <SectionTitle icon="swap_horiz" title={m ? t("hub.month.title", { month: monthLabel(m.month, locale) }) : t("nav.movements")} href="/movements" link={t("hub.open")} />
+            {m ? (
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+                    <Kpi label={t("flow.kpi.income")} value={money(m.income)} />
+                    <Kpi label={t("flow.kpi.consumption")} value={money(m.consumption)} tone={budget > 0 && m.consumption > budget ? "bad" : "default"} hint={budget > 0 ? t("hub.month.ofBudget", { v: money(budget) }) : undefined} />
+                    <Kpi label={t("hub.month.left")} value={money(m.savings)} tone={m.savings >= 0 ? "good" : "bad"} hint={h.proj ? t("hub.month.planLeft", { v: money(h.proj.surplus) }) : undefined} />
+                    <Kpi label={t("flow.kpi.savingsRate")} value={pct(m.savingsRate, 0)} hint={h.real.months > 1 && h.real.income > 0 ? t("hub.month.avg", { n: h.real.months, v: pct(h.real.savings / h.real.income, 0) }) : undefined} />
+                </div>
+            ) : (
+                <p className="text-sm text-slate-500 dark:text-slate-400">{t("hub.month.empty")}</p>
+            )}
+
+            <SectionTitle icon="account_balance_wallet" title={t("nav.portfolio")} href="/portfolio" link={t("hub.open")} />
+            <div className="grid gap-4 md:gap-6 lg:grid-cols-3">
+                <AllocationCard h={h} className="lg:col-span-2" />
+                <ReturnCard h={h} />
+            </div>
+
+            <SectionTitle icon="upcoming" title={t("hub.ahead")} />
+            <div className="grid gap-4 md:gap-6 md:grid-cols-2 lg:grid-cols-3">
+                <BillsCard h={h} />
+                <ReserveCard h={h} />
+                <AttentionCard h={h} className="md:col-span-2 lg:col-span-1" />
+            </div>
         </div>
-        <button
-          type="button"
-          onClick={() => window.dispatchEvent(new CustomEvent("open-new-entry", { detail: { startAt: "intent" } }))}
-          className="mt-1 px-5 py-2.5 rounded-lg text-sm font-bold text-white bg-primary hover:bg-primary/90 shadow-sm transition-colors"
-        >
-          {t("home.addFirst")}
-        </button>
-      </div>
     );
-  }
-
-  // Build date aggregates — one point per calendar month (fixes mid-month MoM)
-  const uniqueDates = pickMonthlySnapshotDates(Array.from(new Set(data.map((d) => d.Date))));
-
-  const dateValues: Record<string, number> = {};
-  data.forEach((d) => {
-    dateValues[d.Date] = (dateValues[d.Date] || 0) + d.Value;
-  });
-
-  const dateObjects: Record<string, Date> = {};
-  uniqueDates.forEach((dateStr) => {
-    dateObjects[dateStr] = parseCustomDate(dateStr);
-  });
-
-  const latestDateStr = uniqueDates[uniqueDates.length - 1];
-  const currentWealth = dateValues[latestDateStr] || 0;
-
-  const months = Number(yearsToProject) * 12;
-  const monthlyRate = Math.pow(1 + Number(annualRate) / 100, 1 / 12) - 1;
-  const addition = Number(monthlyAddition);
-
-  let simulatedWealth = currentWealth;
-  for (let i = 1; i <= months; i++) {
-    simulatedWealth = simulatedWealth * (1 + monthlyRate) + addition;
-  }
-
-  return (
-    <div className="space-y-16 pb-20">
-      {/* Dashboard Section */}
-      <section id="dashboard" className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-        <DashboardSection
-          data={data}
-          uniqueDates={uniqueDates}
-          dateValues={dateValues}
-          dateObjects={dateObjects}
-          projectionResult={simulatedWealth}
-          projectionParams={{
-            monthlyAddition: addition,
-            annualRate: Number(annualRate),
-            years: Number(yearsToProject)
-          }}
-        />
-      </section>
-
-      {/* Long-term plan: where this closing stands on the way to the goal */}
-      <section id="plan">
-        <PlanHomeCard uniqueDates={uniqueDates} dateValues={dateValues} />
-      </section>
-
-      {/* Cash flow → net worth bridge */}
-      <section id="flow-bridge">
-        <FlowBridgeSection uniqueDates={uniqueDates} dateValues={dateValues} />
-      </section>
-
-      {/* Divider */}
-      <div className="h-px bg-border" />
-
-      {/* Projections Section */}
-      <section id="projections" className="animate-in fade-in slide-in-from-bottom-8 duration-1000">
-        <ProjectionsSection
-          currentWealth={currentWealth}
-          params={{ monthlyAddition, annualRate, yearsToProject }}
-          setParams={{ setMonthlyAddition, setAnnualRate, setYearsToProject }}
-          suggestedAddition={suggestedAddition}
-        />
-      </section>
-    </div>
-  );
 }

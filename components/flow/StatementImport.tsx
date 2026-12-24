@@ -8,16 +8,25 @@ import {
     StatementType,
 } from "@/lib/cashflow";
 import { fetchMovements, fetchRules, insertFlows, movementToFlow, saveRule } from "@/lib/supabase-data";
+import { ColumnMap, guessColumns, parseGenericCsv, readTable } from "@/lib/insights";
 import { Card, prettyName } from "./ui";
 
-type FileResult = { name: string; type: StatementType | null; rows: Draft[] };
+type FileResult = {
+    name: string; type: StatementType | null; rows: Draft[];
+    /** Whose statement it is ("" = the account holder). */
+    owner: string;
+    /** Files of other banks: the raw text, its header and which columns hold what. */
+    text?: string; header?: string[]; map?: ColumnMap; bank?: string;
+};
+
+const selectClass = "w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-xs text-foreground";
 
 /**
  * Month close, bank statements: drop the account CSV and the card bill CSV together. Each line gets a kind
  * and a category (your rules first, then your history, then common merchants). Only the lines nobody knows
  * are shown for review. Lines already saved are skipped, so importing the same file twice is harmless.
  */
-export default function StatementImport() {
+export default function StatementImport({ partner = "" }: { partner?: string }) {
     const { t, formatCurrency, locale } = useTranslation();
     const inputRef = useRef<HTMLInputElement>(null);
     const [files, setFiles] = useState<FileResult[]>([]);
@@ -59,17 +68,35 @@ export default function StatementImport() {
             if (!/\.csv$/i.test(f.name)) continue;
             const text = await f.text();
             const parsed = parseStatement(text, f.name);
-            out.push({ name: f.name, type: parsed.type, rows: parsed.rows });
+            if (parsed.type) out.push({ name: f.name, type: parsed.type, rows: parsed.rows, owner: "" });
+            else {
+                // Not a Nubank file: guess the columns and let the person fix them.
+                const header = readTable(text)[0] || [];
+                const map = guessColumns(header);
+                const bank = f.name.replace(/\.csv$/i, "").replace(/[_-]+/g, " ").replace(/\d{4,}.*/, "").trim() || "Banco";
+                out.push({ name: f.name, type: null, rows: parseGenericCsv(text, map, bank), owner: "", text, header, map, bank });
+            }
         }
         if (!out.length) {
             setError(t("flow.import.onlyCsv"));
             return;
         }
-        const merged = [...files.filter((x) => !out.some((o) => o.name === x.name)), ...out];
-        setFiles(merged);
-        const all = categorize(merged.flatMap((x) => x.rows), manual, learned);
-        setDrafts(all);
+        apply([...files.filter((x) => !out.some((o) => o.name === x.name)), ...out]);
+    };
+
+    const apply = (list: FileResult[]) => {
+        setFiles(list);
+        setDrafts(categorize(list.flatMap((x) => x.rows.map((r) => ({ ...r, owner: x.owner || null }))), manual, learned));
         setRemember({});
+    };
+
+    const patchFile = (name: string, patch: Partial<FileResult>) => {
+        apply(files.map((f) => {
+            if (f.name !== name) return f;
+            const next = { ...f, ...patch };
+            if (next.text && next.map) next.rows = parseGenericCsv(next.text, next.map, next.bank || "Banco");
+            return next;
+        }));
     };
 
     const fresh = useMemo(() => drafts.map((d, i) => ({ d, i, dup: existing.has(`${d.source}|${d.externalId}`) })), [drafts, existing]);
@@ -120,7 +147,7 @@ export default function StatementImport() {
     const contaOut = contaAll.filter((d) => d.value < 0).reduce((a, d) => a + d.value, 0);
     const parseBal = (s: string) => Number(s.replace(/\./g, "").replace(",", "."));
     const balanceOk = openBal && closeBal ? Math.abs(parseBal(openBal) + contaIn + contaOut - parseBal(closeBal)) < 0.01 : null;
-    const card = drafts.filter((d) => d.source === "nubank_cartao");
+    const card = drafts.filter((d) => /cartao$/.test(String(d.source)));
     const cardPurchases = -card.filter((d) => d.kind === "expense").reduce((a, d) => a + d.value, 0);
 
     const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(locale, { day: "2-digit", month: "short", timeZone: "UTC" }).replace(".", "");
@@ -152,12 +179,43 @@ export default function StatementImport() {
                         const dates = f.rows.map((r) => r.txDate).sort();
                         return (
                             <div key={f.name} className="rounded-lg border border-border p-4">
-                                <p className="text-sm font-bold text-foreground">{f.type ? t(`flow.import.type.${f.type}`) : t("flow.import.unknown")}</p>
+                                <p className="text-sm font-bold text-foreground">{f.type ? t(`flow.import.type.${f.type}`) : t("flow.import.other")}</p>
                                 <p className="text-xs text-slate-500 truncate">{f.name}</p>
-                                {f.type && (
+                                {f.rows.length > 0 ? (
                                     <p className="text-xs text-slate-600 dark:text-slate-300 mt-2">
                                         {t("flow.import.lines", { n: f.rows.length })} · {day(dates[0])} – {day(dates[dates.length - 1])}
                                     </p>
+                                ) : (
+                                    <p className="text-xs text-red-500 mt-2">{t("flow.import.noLines")}</p>
+                                )}
+                                {f.map && f.header && (
+                                    <div className="mt-3 grid grid-cols-2 gap-2">
+                                        <label className="col-span-2 text-[11px] font-semibold text-slate-500">
+                                            {t("flow.import.bank")}
+                                            <input value={f.bank || ""} onChange={(e) => patchFile(f.name, { bank: e.target.value })} className={selectClass} />
+                                        </label>
+                                        {(["date", "description", "value"] as const).map((k) => (
+                                            <label key={k} className={`text-[11px] font-semibold text-slate-500 ${k === "description" ? "col-span-2" : ""}`}>
+                                                {t(`flow.import.col.${k}`)}
+                                                <select value={f.map![k]} onChange={(e) => patchFile(f.name, { map: { ...f.map!, [k]: Number(e.target.value) } })} className={selectClass}>
+                                                    {f.header!.map((hname, hi) => <option key={hi} value={hi}>{hname || `#${hi + 1}`}</option>)}
+                                                </select>
+                                            </label>
+                                        ))}
+                                        <label className="col-span-2 flex items-center gap-2 text-xs text-foreground">
+                                            <input type="checkbox" checked={f.map.spendPositive} onChange={(e) => patchFile(f.name, { map: { ...f.map!, spendPositive: e.target.checked } })} />
+                                            {t("flow.import.isCard")}
+                                        </label>
+                                    </div>
+                                )}
+                                {partner && (
+                                    <label className="mt-3 block text-[11px] font-semibold text-slate-500">
+                                        {t("flow.import.owner")}
+                                        <select value={f.owner} onChange={(e) => patchFile(f.name, { owner: e.target.value })} className={selectClass}>
+                                            <option value="">{t("flow.import.ownerMe")}</option>
+                                            <option value={partner}>{partner}</option>
+                                        </select>
+                                    </label>
                                 )}
                             </div>
                         );

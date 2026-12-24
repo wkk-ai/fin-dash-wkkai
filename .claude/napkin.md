@@ -24,6 +24,12 @@
    Do instead: select the field's content on focus; test fields by clicking and typing, not by setting the value.
 11. **[2026-12-24] Option text was cut inside narrow select boxes.**
    Do instead: keep option labels to two or three words; check each select at 1280px and 390px.
+12. **[2026-12-24] The same question had two answers on one screen** (a fixed-rate projection next to the Plan).
+   Do instead: one source per number. Summaries read from `components/hub/useHub.ts`; never recompute a projection, budget or return inside a page.
+13. **[2026-12-24] Data could be added from five different places.**
+   Do instead: one "+" with three choices (close the month, expense or income, new asset). New ways to bring data go inside "Fechar o mês", not into the header.
+14. **[2026-12-24] The phone bar had no Plan and the menu had seven tabs.**
+   Do instead: five places (Início, Carteira, Fluxo, Plano, Ações); the phone bar shows the first four; everything that is a setting lives in the account menu.
 
 ## Data safety (added 2026-12-05)
 
@@ -44,6 +50,9 @@
 2. **[2026-12-24] Importing only the card bill makes a month look complete when it is not.** Do instead: views that need income show a month only when the account statement is there.
 3. **[2026-12-24] A feature should not be a loose page.** Do instead: feed it from data the app already has (latest closing, Fluxo averages, market/curve switch) and show it back on the pages it relates to (card on Dashboard, strip on Fluxo, same menu).
 4. **[2026-12-24] Local build needs care in the sandbox.** Do instead: Google Fonts is unreachable, so stub `next/font` in `app/layout.tsx` only for the build and restore it before committing; build in the repo itself (a linked `node_modules` fails); `rsync` is not installed, use `cp -r` or `tar`.
+5. **[2026-12-24] Local screenshots need the stocks and reader bundles.** Do instead: run `npm run assets` once before `next build`; copy the `stocks-data` branch files into `public/stocks/data` (ignored by git) to see the stock screens.
+6. **[2026-12-24] Tests of library files that import each other.** Do instead: `node --experimental-strip-types --import ./tests/resolve.mjs tests/<name>.test.ts`; use `import type` for types.
+7. **[2026-12-24] Return of the portfolio is an estimate** (change − month surplus − FGTS/pension from the plan). Do instead: always label it as an estimate on screen and only show months that have the account statement.
 
 ## Older notes
 

@@ -28,7 +28,7 @@ import {
     saveCustomTags,
 } from "@/lib/supabase-data";
 import Papa from "papaparse";
-import LanguageSelector from "@/components/LanguageSelector";
+import { BudgetSource } from "@/components/settings/BudgetSource";
 import * as XLSX from "xlsx";
 
 type TagKind = "classification" | "institution" | "product" | "asset" | "income" | "expense";
@@ -959,10 +959,6 @@ export default function SettingsPage() {
             <div className="animate-in slide-in-from-bottom-2 fade-in duration-500">
                 <h1 className="text-3xl font-bold text-foreground">{t("settings.title")}</h1>
                 <p className="text-sm font-medium text-slate-500 dark:text-slate-300 mt-1">{t("settings.subtitle")}</p>
-                {/* On phones the language flag is not in the top bar (no room): it lives here. */}
-                <div className="sm:hidden mt-3 flex items-center gap-2 text-sm text-slate-500">
-                    {t("nav.selectLanguage")} <LanguageSelector />
-                </div>
             </div>
 
             <SettingsTabs active={activeTab} onChange={setActiveTab} />
@@ -1073,7 +1069,7 @@ export default function SettingsPage() {
             )}
 
             {activeTab === "budgets" && (
-                <BudgetsSection
+                <BudgetSource><BudgetsSection
                     expenseCategories={settings.expenseCategories}
                     budgets={budgets}
                     onBudgetsChange={setBudgets}
@@ -1082,7 +1078,7 @@ export default function SettingsPage() {
                     onCopyEqualSplit={onCopyEqualSplit}
                     onClearGoals={onClearGoals}
                     onEnsureCategories={() => setActiveTab("tags")}
-                />
+                /></BudgetSource>
             )}
 
             {activeTab === "data" && (

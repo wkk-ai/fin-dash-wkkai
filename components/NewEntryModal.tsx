@@ -31,7 +31,7 @@ import { firstOfMonthDbDate, normalizeDbDateToMonthStart, monthKeyFromDbDate } f
 interface Props {
   onClose: () => void;
   /** Open directly on a path: ai opens AI import; csv skips to CSV for portfolio */
-  startAt?: "intent" | "ai" | "csv-portfolio" | "csv-movement";
+  startAt?: "intent" | "ai" | "update" | "csv-portfolio" | "csv-movement";
   /** A month sent by the print reader (Importar prints): shown ready to review and import. */
   initialCsv?: string;
 }
@@ -137,11 +137,11 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth()); // 0–11
 
   const [step, setStep] = useState<"intent" | "form">(
-    startAt === "intent" || startAt === "ai" ? (startAt === "ai" ? "intent" : "intent") : "form"
+    startAt === "intent" || startAt === "ai" ? "intent" : "form"
   );
   const [showAI, setShowAI] = useState(startAt === "ai");
   const [intent, setIntent] = useState<Intent | null>(
-    startAt === "csv-portfolio" ? "patrimonio" : startAt === "csv-movement" ? "movimentacao" : null
+    startAt === "csv-portfolio" || startAt === "update" ? "patrimonio" : startAt === "csv-movement" ? "movimentacao" : null
   );
 
   const [portfolioMode, setPortfolioMode] = useState<PortfolioMode>(
@@ -749,60 +749,28 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
 
             {dataReady && step === "intent" && (
               <div className="space-y-3">
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  {t("entry.whatToDo")}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => openForm("patrimonio", "update")}
-                  className="w-full flex items-start gap-4 p-4 rounded-2xl border-2 border-blue-500/20 bg-blue-500/5 hover:bg-blue-500/10 text-left transition-colors"
-                >
-                  <span className="material-symbols-outlined text-blue-500 text-3xl">update</span>
-                  <div>
-                    <p className="font-bold text-foreground">{t("entry.updatePortfolio")}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      {t("entry.updatePortfolioDesc")}
-                    </p>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openForm("movimentacao", "single")}
-                  className="w-full flex items-start gap-4 p-4 rounded-2xl border-2 border-rose-500/20 bg-rose-500/5 hover:bg-rose-500/10 text-left transition-colors"
-                >
-                  <span className="material-symbols-outlined text-rose-500 text-3xl">swap_horiz</span>
-                  <div>
-                    <p className="font-bold text-foreground">{t("entry.incomeOrExpense")}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{t("entry.incomeOrExpenseDesc")}</p>
-                  </div>
-                </button>
-                <div className="grid grid-cols-2 gap-3 pt-2">
-                  <Link
-                    href="/import"
-                    onClick={onClose}
-                    className="flex flex-col items-center gap-2 p-4 rounded-2xl border border-border bg-surface hover:border-primary/40 transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-primary">document_scanner</span>
-                    <span className="text-xs font-bold text-foreground text-center">{t("closing.title")}</span>
-                    <span className="text-[10px] text-slate-500 text-center">{t("closing.short")}</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setShowAI(true)}
-                    className="flex flex-col items-center gap-2 p-4 rounded-2xl border border-border bg-surface hover:border-primary/40 transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-primary">auto_awesome</span>
-                    <span className="text-xs font-bold text-foreground text-center">{t("entry.importAI")}</span>
-                    <span className="text-[10px] text-slate-500 text-center">{t("entry.importAIDesc")}</span>
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => openForm("patrimonio", "single")}
-                  className="w-full text-center text-xs font-medium text-slate-500 hover:text-primary py-2"
-                >
-                  {t("entry.orAddOneAsset")}
-                </button>
+                {[
+                  { key: "close", icon: "event_available", tone: "text-primary", href: "/import" },
+                  { key: "move", icon: "swap_horiz", tone: "text-rose-500", run: () => openForm("movimentacao", "single") },
+                  { key: "asset", icon: "add_chart", tone: "text-emerald-500", run: () => openForm("patrimonio", "single") },
+                ].map((o) => {
+                  const inner = (
+                    <>
+                      <span className={`material-symbols-outlined text-3xl ${o.tone}`}>{o.icon}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-bold text-foreground">{t(`entry.pick.${o.key}`)}</span>
+                        <span className="block text-xs text-slate-500 mt-0.5">{t(`entry.pick.${o.key}Desc`)}</span>
+                      </span>
+                      <span className="material-symbols-outlined text-slate-400">chevron_right</span>
+                    </>
+                  );
+                  const cls = "w-full flex items-center gap-4 p-4 rounded-2xl border border-border bg-surface hover:border-primary/50 hover:bg-primary/5 text-left transition-colors";
+                  return o.href ? (
+                    <Link key={o.key} href={o.href} onClick={onClose} className={cls}>{inner}</Link>
+                  ) : (
+                    <button key={o.key} type="button" onClick={o.run} className={cls}>{inner}</button>
+                  );
+                })}
               </div>
             )}
 

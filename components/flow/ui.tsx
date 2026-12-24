@@ -100,7 +100,9 @@ export function monthLabelTitle(month: string, locale: string): string {
 
 export function pct(v: number | null | undefined, digits = 0): string {
     if (v == null || !Number.isFinite(v)) return "—";
-    return `${(v * 100).toFixed(digits)}%`;
+    // Decimal mark follows the chosen language ("58,0%" in Portuguese).
+    const lang = typeof document !== "undefined" ? document.documentElement.lang || "pt-BR" : "pt-BR";
+    return `${(v * 100).toLocaleString(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`;
 }
 
 export const KIND_ICON: Record<Kind, string> = {

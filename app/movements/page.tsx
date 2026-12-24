@@ -13,6 +13,9 @@ import { fetchMovements, fetchNetWorth, movementToFlow } from "@/lib/supabase-da
 import { liquidOn } from "@/lib/networth";
 import { Card, ChartTooltip, Kpi, monthLabel, pct, useFlowColors } from "@/components/flow/ui";
 import FlowTable from "@/components/flow/FlowTable";
+import { fetchPlan } from "@/lib/plan-data";
+import { ownerSplit, planBudgets, recurringChanges } from "@/lib/insights";
+import { HBars } from "@/components/plan/ui";
 import PlanFlowStrip from "@/components/plan/PlanFlowStrip";
 import { monthLabelTitle, niceTicks, prettyName } from "@/components/flow/ui";
 
@@ -29,9 +32,11 @@ export default function FlowPage() {
 
     const load = useCallback(async () => {
         try {
-            const [{ movements, budgets }, nw] = await Promise.all([fetchMovements(), fetchNetWorth().catch(() => [])]);
+            const [{ movements, budgets }, nw, plan] = await Promise.all([fetchMovements(), fetchNetWorth().catch(() => []), fetchPlan().catch(() => null)]);
             setFlows(movements.map(movementToFlow).filter((f) => f.txDate));
-            setBudgets(budgets);
+            // One budget: the plan's spending lines. The old budgets from Settings only count while the plan has none.
+            const fromPlan = plan ? planBudgets(plan.plan) : [];
+            setBudgets(fromPlan.length ? fromPlan.map((b) => ({ Category: b.category, Budget: b.budget })) : budgets);
             setNetWorth(nw);
         } catch (e) {
             console.error("Error loading cash flow:", e);
@@ -84,6 +89,8 @@ export default function FlowPage() {
             alerts: alerts(flows, month, budgets.map((b) => ({ category: b.Category, budget: Number(b.Budget) || 0 }))),
             recurring: recurringCharges(flows, month),
             lottery: lotteryTotals(flows, month),
+            owners: ownerSplit(flows, month),
+            priceChanges: recurringChanges(flows, month),
             reserve: liquid != null ? reserveMonths(flows, month, liquid) : null,
             commitment: schedule.length && incomeRef > 0 ? schedule[0].value / incomeRef : null,
             trend,
@@ -264,7 +271,8 @@ export default function FlowPage() {
 
             {/* Commitments + recurring + indicators */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:items-start">
-                <Card className="lg:col-span-2" title={t("flow.installments.title")} subtitle={t("flow.installments.subtitle", { total: formatCurrency(view.plans.reduce((a, p) => a + p.remainingValue, 0)) })}>
+                <div className="lg:col-span-2 flex flex-col gap-6 min-w-0">
+                <Card title={t("flow.installments.title")} subtitle={t("flow.installments.subtitle", { total: formatCurrency(view.plans.reduce((a, p) => a + p.remainingValue, 0)) })}>
                     {view.schedule.length === 0 ? (
                         <p className="text-sm text-slate-500">{t("flow.installments.none")}</p>
                     ) : (
@@ -295,6 +303,27 @@ export default function FlowPage() {
                     )}
                 </Card>
 
+                    {view.priceChanges.length > 0 && (
+                        <Card title={t("flow.price.title")} subtitle={t("flow.price.subtitle")}>
+                            <ul className="flex flex-col divide-y divide-border">
+                                {view.priceChanges.map((p) => (
+                                    <li key={p.merchant} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0 text-sm">
+                                        <span className={`material-symbols-outlined text-[20px] ${p.diff > 0 ? "text-amber-500" : "text-emerald-500"}`}>{p.diff > 0 ? "arrow_upward" : "arrow_downward"}</span>
+                                        <span className="flex-1 min-w-0 truncate text-foreground">{prettyName(p.merchant)}</span>
+                                        <span className="text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">{formatCurrency(p.before)} → <span className="font-bold text-foreground">{formatCurrency(p.now)}</span></span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </Card>
+                    )}
+
+                    {view.owners.filter((o) => o.owner).length > 0 && (
+                        <Card title={t("flow.owners.title")} subtitle={t("flow.owners.subtitle")}>
+                            <HBars items={view.owners.map((o, i) => ({ label: o.owner || t("flow.import.ownerMe"), value: o.consumption, color: c.categorical[i % c.categorical.length], sub: o.income > 0 ? t("flow.owners.income", { v: formatCurrency(o.income) }) : undefined }))} />
+                        </Card>
+                    )}
+                </div>
+
                 <div className="flex flex-col gap-6">
                     <Card title={t("flow.indicators.title")}>
                         <dl className="grid grid-cols-2 gap-4">
@@ -308,8 +337,8 @@ export default function FlowPage() {
                             </div>
                             <div>
                                 <dt className="text-xs text-slate-500">{t("flow.indicators.lottery")}</dt>
-                                <dd className="text-lg font-bold text-foreground tabular-nums">{formatCurrency(view.lottery.month)}</dd>
-                                <dd className="text-[11px] text-slate-500">{t("flow.indicators.inYear", { v: formatCurrency(view.lottery.year) })}</dd>
+                                <dd className="text-lg font-bold text-foreground tabular-nums">{formatCurrency(view.lottery.month || 0)}</dd>
+                                <dd className="text-[11px] text-slate-500">{t("flow.indicators.inYear", { v: formatCurrency(view.lottery.year || 0) })}</dd>
                             </div>
                             <div>
                                 <dt className="text-xs text-slate-500">{t("flow.indicators.coupons")}</dt>

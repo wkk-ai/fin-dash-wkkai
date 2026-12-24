@@ -13,7 +13,7 @@
     "edit": "Editar"
   },
   "nav": {
-    "dashboard": "Panel",
+    "dashboard": "Inicio",
     "portfolio": "Portafolio",
     "settings": "Configuración",
     "addAsset": "Añadir Patrimonio",
@@ -21,22 +21,25 @@
     "closeMenu": "Cerrar menú",
     "openMenu": "Abrir menú de navegación",
     "selectLanguage": "Seleccionar idioma",
-    "newEntry": "Nueva entrada",
+    "newEntry": "Añadir",
     "aiImport": "Importar IA",
     "stocks": "Acciones",
-    "closing": "Cierre",
-    "plan": "Plan"
+    "closing": "Cerrar el mes",
+    "plan": "Plan",
+    "account": "Cuenta y ajustes",
+    "themeLight": "Tema claro",
+    "themeDark": "Tema oscuro"
   },
   "app": {
-    "title": "Panel Financiero",
+    "title": "FinTrack",
     "description": "Tu centro financiero local",
     "name": "FinTrack"
   },
   "home": {
     "noData": "No se encontraron datos en la base de datos.",
     "noDataTitle": "Nada por aquí aún",
-    "noDataDesc": "Añade tu patrimonio para ver el panorama y las proyecciones.",
-    "addFirst": "Añadir patrimonio"
+    "noDataDesc": "Cierra tu primer mes para ver el resumen.",
+    "addFirst": "Cerrar el mes"
   },
   "portfolio": {
     "title": "Mi Portafolio",
@@ -52,10 +55,10 @@
     "ofPortfolio": "{pct}% de la cartera",
     "evolutionChart": "Evolución Detallada",
     "filterByClassAsset": "Filtra por clase o institución",
-    "allClassifications": "Todas las clases",
-    "allInstitutions": "Todas las instituciones",
-    "allAssets": "Todos los activos",
-    "allProductTypes": "Todos los tipos de producto",
+    "allClassifications": "Clase",
+    "allInstitutions": "Institución",
+    "allAssets": "Activo",
+    "allProductTypes": "Tipo",
     "institution": "Institución",
     "productType": "Tipo de producto",
     "asset": "Activo",
@@ -69,8 +72,8 @@
     "oneInstitution": "1 institución"
   },
   "settings": {
-    "title": "Configuración y Base de Datos",
-    "subtitle": "Gestiona las opciones del sistema y edita los datos brutos de tu base (CSV).",
+    "title": "Configuración",
+    "subtitle": "Categorías, datos y cuenta.",
     "classifications": "Clasificaciones",
     "classPlaceholder": "Ej: Renta Variable ES",
     "assets": "Activos/Instituciones",
@@ -134,7 +137,7 @@
     "saveGoals": "Guardar Metas",
     "goalsSaved": "¡Metas guardadas con éxito!",
     "tabTags": "Etiquetas",
-    "tabBudgets": "Presupuestos",
+    "tabBudgets": "Presupuesto",
     "tabData": "Datos",
     "tabImport": "Importar / Exportar",
     "tabAccount": "Cuenta",
@@ -191,7 +194,10 @@
     "assetNameLabel": "Activos",
     "assetNamePlaceholder": "Ej: CDB 100%",
     "dataEmptyTitle": "Sin registros",
-    "dataEmptyDesc": "Importa un archivo o añade patrimonio en la app."
+    "dataEmptyDesc": "Importa un archivo o añade patrimonio en la app.",
+    "budgetFromPlan": "El presupuesto viene del Plan",
+    "budgetFromPlanHint": "Cada línea de gasto ligada a una categoría es su tope en Flujo.",
+    "budgetOpenPlan": "Editar en el Plan"
   },
   "addAsset": {
     "title": "Añadir Patrimonio",
@@ -289,7 +295,7 @@
     "ofBudget": "de {amount} presupuestados"
   },
   "entry": {
-    "title": "Nueva entrada",
+    "title": "Añadir",
     "portfolio": "Patrimonio",
     "income": "Ingreso",
     "expense": "Gasto",
@@ -342,7 +348,15 @@
     "writeOverrideDesc": "Borra todo de ese mes y guarda solo lo que rellenaste.",
     "beforeLabel": "Antes ({date}): {amount}",
     "savedAppend": "{count} fila(s) añadidas en {date}.",
-    "savedOverride": "Mes {date} sustituido ({count} fila(s))."
+    "savedOverride": "Mes {date} sustituido ({count} fila(s)).",
+    "pick": {
+      "close": "Cerrar el mes",
+      "closeDesc": "Patrimonio y extractos",
+      "move": "Gasto o ingreso",
+      "moveDesc": "Un movimiento a mano",
+      "asset": "Nuevo activo",
+      "assetDesc": "Una inversión que aún no está en la cartera"
+    }
   },
   "filters": {
     "thisWeek": "Esta Semana",
@@ -386,9 +400,20 @@
     "disclaimer": "Herramienta educativa, no es recomendación de inversión. Los datos son del cierre del día hábil anterior y pueden contener errores: revise los estados financieros antes de decidir."
   },
   "closing": {
-    "title": "Cierre del mes",
+    "title": "Cerrar el mes",
     "short": "Capturas de los bancos",
-    "subtitle": "Suelta las capturas de todos los bancos. FinTrack las lee, compara las sumas con los totales de cada banco y registra el mes en tu patrimonio. Las capturas se quedan en este dispositivo. Las pantallas de revisión están en portugués."
+    "subtitle": "Tres pasos. Las capturas se quedan en este dispositivo.",
+    "step1": "Patrimonio",
+    "step1Hint": "Suelta las capturas de los bancos, o usa un atajo",
+    "step2": "Extractos",
+    "step2Hint": "CSV de la cuenta y de la factura",
+    "step3": "Resumen del mes",
+    "step3Hint": "Una página para guardar o imprimir",
+    "byHand": "Actualizar valores a mano",
+    "byFile": "Leer PDF u hoja de cálculo",
+    "loading": "Cargando el lector de capturas…",
+    "failed": "El lector de capturas no cargó.",
+    "retry": "Reintentar"
   },
   "flow": {
     "title": "Flujo",
@@ -437,7 +462,7 @@
     },
     "where": {
       "title": "Gastos por categoría",
-      "subtitle": "Toca para ver los lugares. La marca es el presupuesto.",
+      "subtitle": "Toca para ver los lugares. La marca es el presupuesto del Plan.",
       "budget": "Presupuesto",
       "none": "Sin gastos este mes."
     },
@@ -463,7 +488,7 @@
       "weekly": "semanal"
     },
     "trend": {
-      "title": "Últimos 12 meses",
+      "title": "Mes a mes",
       "subtitle": "Ingresos, consumo y tasa de ahorro"
     },
     "table": {
@@ -484,7 +509,7 @@
       "title": "Extractos del mes",
       "subtitle": "Suelta el CSV de la cuenta y el de la factura. Solo revisas lo que la app no conoce.",
       "drop": "Suelta los archivos CSV aquí o haz clic para elegir",
-      "dropHint": "Nubank: extracto de la cuenta y factura de la tarjeta",
+      "dropHint": "Nubank se lee solo. Otro banco: eliges las columnas.",
       "onlyCsv": "Envía archivos .csv del extracto o de la factura.",
       "unknown": "Formato no reconocido",
       "lines": "{n} líneas",
@@ -512,7 +537,18 @@
       "saving": "Guardando…",
       "saved": "{n} guardados, {dup} ya existían.",
       "seeFlow": "Ver en Flujo",
-      "addAccountToo": "Importa también el extracto de la cuenta para ver ingresos e inversiones."
+      "addAccountToo": "Importa también el extracto de la cuenta para ver ingresos e inversiones.",
+      "other": "Otro banco",
+      "noLines": "Ninguna línea leída. Revisa las columnas.",
+      "bank": "Banco",
+      "col": {
+        "date": "Columna de fecha",
+        "description": "Columna de descripción",
+        "value": "Columna del valor"
+      },
+      "isCard": "Es factura de tarjeta (compras positivas)",
+      "owner": "De quién es",
+      "ownerMe": "Mío"
     },
     "bridge": {
       "title": "Flujo y patrimonio",
@@ -542,6 +578,15 @@
       "fromBalance": "Salió del saldo",
       "ofIncome": "{v} de los ingresos",
       "note": "La factura y las transferencias entre tus cuentas quedan fuera."
+    },
+    "price": {
+      "title": "Cambió de precio",
+      "subtitle": "Cobros fijos frente a meses anteriores"
+    },
+    "owners": {
+      "title": "Gasto por persona",
+      "subtitle": "Marcado al importar cada extracto",
+      "income": "Ingreso {v}"
     }
   },
   "plan": {
@@ -840,6 +885,154 @@
       "return": {
         "title": "Retorno e inflación",
         "text": "Supuestos tuyos, sin fuente. Prueba otros valores en Meta."
+      }
+    },
+    "track": {
+      "title": "Plan × real, mes a mes",
+      "subtitle": "Sobre cero: adelantado",
+      "empty": "Aparece desde el próximo cierre.",
+      "diff": "Diferencia"
+    },
+    "extra": {
+      "title": "Sobró dinero: ¿amortizar o invertir?",
+      "subtitle": "Mismo desembolso en ambos caminos; resultado al final del plazo",
+      "amount": "Extra por mes",
+      "empty": "Escribe un valor para comparar.",
+      "amortize": "Amortizar",
+      "invest": "Invertir",
+      "paidIn": "Liquida en {time}",
+      "winAmortize": "Amortizar deja {v} más en {years} años.",
+      "winInvest": "Invertir deja {v} más en {years} años.",
+      "note": "Intereses pagados: {a} amortizando, {b} en el plazo completo. Usa el retorno y la inflación de la pestaña Meta."
+    },
+    "scen": {
+      "title": "Escenarios lado a lado",
+      "subtitle": "Otras casas contra el plan actual",
+      "add": "Escenario",
+      "newName": "Casa {n}",
+      "name": "Nombre",
+      "down": "Entrada %",
+      "rate": "Interés %",
+      "years": "Años",
+      "when": "Compra en",
+      "col": "Escenario",
+      "left": "Sobrante al mes",
+      "lowest": "Caja mínima"
+    }
+  },
+  "hub": {
+    "title": "Resumen",
+    "open": "Abrir",
+    "ahead": "Por delante",
+    "status": {
+      "closeMonth": "Cerrar {month}",
+      "allDone": "Meses al día",
+      "done": "cerrado",
+      "open": "pendiente",
+      "noWorth": "falta patrimonio",
+      "noStatement": "falta extracto"
+    },
+    "wealth": {
+      "title": "Patrimonio en {month}",
+      "withGoods": "{v} con bienes ({goods})",
+      "month": "En el mes",
+      "saved": "Dinero nuevo",
+      "earned": "Rindió",
+      "real": "Real",
+      "plan": "Plan"
+    },
+    "plan": {
+      "title": "Plan",
+      "pace": "Ritmo",
+      "ahead": "{time} adelantado",
+      "behind": "{time} atrasado",
+      "surplus": "Sobrante mensual planeado",
+      "missing": "Falta",
+      "income": "Ingreso neto por mes",
+      "spend": "Gasto por mes"
+    },
+    "month": {
+      "title": "Flujo de {month}",
+      "left": "Sobró",
+      "ofBudget": "Presupuesto {v}",
+      "planLeft": "Plan {v}",
+      "avg": "Media de {n} meses: {v}",
+      "empty": "Importa el extracto de la cuenta para ver el mes."
+    },
+    "alloc": {
+      "title": "Asignación",
+      "subtitle": "Actual / objetivo. La marca es el objetivo.",
+      "target": "Objetivo",
+      "next": "Próximo aporte de {v}:",
+      "set": "Definir objetivo",
+      "edit": "Ajustar objetivo",
+      "done": "Listo",
+      "editTitle": "Objetivo por clase (%)",
+      "editHint": "Suma: {v}%. La app ajusta a 100.",
+      "now": "Hoy {v}"
+    },
+    "return": {
+      "title": "Rendimiento",
+      "subtitle": "Sin contar dinero nuevo, {n} meses",
+      "mine": "Tú",
+      "empty": "Necesita dos meses seguidos con patrimonio y extracto.",
+      "note": "Estimación: variación − sobrante del mes − FGTS y pensión del plan.",
+      "chartTitle": "De dónde vino la variación",
+      "chartSubtitle": "Dinero nuevo y rendimiento, mes a mes"
+    },
+    "bills": {
+      "title": "Próximas cuentas",
+      "subtitle": "Anuales del plan y cuotas de la tarjeta",
+      "empty": "Ninguna cuenta a la vista.",
+      "card": "Cuotas de la tarjeta",
+      "home": "Entrada y costos de la casa"
+    },
+    "reserve": {
+      "title": "Reserva",
+      "subtitle": "Meta de {n} meses: {v}",
+      "months": "{n} meses",
+      "free": "{v} libres para invertir",
+      "short": "Faltan {v}",
+      "empty": "Sin dinero líquido o gasto mensual para calcular.",
+      "goal": "Meta en meses"
+    },
+    "attention": {
+      "none": "Todo en orden.",
+      "pending": "{month} aún abierto",
+      "needBoth": "Falta patrimonio y extracto",
+      "needWorth": "Falta el patrimonio",
+      "needStatement": "Falta el extracto de la cuenta",
+      "priceUp": "{name} subió de precio",
+      "priceDown": "{name} bajó de precio",
+      "priceDetail": "{a} → {b} ({p})"
+    },
+    "report": {
+      "title": "{month} en una página",
+      "print": "Imprimir",
+      "worth": "Patrimonio",
+      "change": "Variación en el mes",
+      "goal": "Meta prevista para",
+      "top": "Mayores gastos",
+      "noFlow": "Sin extracto de este mes."
+    },
+    "goods": {
+      "title": "Bienes",
+      "subtitle": "Fuera de banco y bróker",
+      "property": "Inmuebles a tu nombre",
+      "car": "Coche",
+      "total": "Patrimonio con bienes:"
+    },
+    "stocks": {
+      "title": "Tus acciones en el análisis",
+      "subtitle": "Indicadores, no recomendación",
+      "open": "Abrir Acciones",
+      "score": "nota {v}",
+      "verdict": {
+        "oportunidade": "Barata y buena",
+        "barata_risco": "Barata, con riesgo",
+        "boa_cara": "Buena, pero cara",
+        "neutra": "Neutra",
+        "evitar": "Evitar"
       }
     }
   }

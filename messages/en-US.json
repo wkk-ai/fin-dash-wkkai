@@ -13,7 +13,7 @@
     "edit": "Edit"
   },
   "nav": {
-    "dashboard": "Dashboard",
+    "dashboard": "Home",
     "portfolio": "Net Worth",
     "settings": "Settings",
     "addAsset": "Add Asset",
@@ -21,22 +21,25 @@
     "closeMenu": "Close menu",
     "openMenu": "Open navigation menu",
     "selectLanguage": "Select language",
-    "newEntry": "New Entry",
+    "newEntry": "Add",
     "aiImport": "AI Import",
     "stocks": "Stocks",
-    "closing": "Month close",
-    "plan": "Plan"
+    "closing": "Close the month",
+    "plan": "Plan",
+    "account": "Account and settings",
+    "themeLight": "Light theme",
+    "themeDark": "Dark theme"
   },
   "app": {
-    "title": "Financial Dashboard",
+    "title": "FinTrack",
     "description": "Your local finance hub",
     "name": "FinTrack"
   },
   "home": {
     "noData": "No data found in the database.",
     "noDataTitle": "Nothing here yet",
-    "noDataDesc": "Add your wealth to see the overview and projections.",
-    "addFirst": "Add wealth"
+    "noDataDesc": "Close your first month to see the summary.",
+    "addFirst": "Close the month"
   },
   "portfolio": {
     "title": "My Net Worth",
@@ -52,10 +55,10 @@
     "ofPortfolio": "{pct}% of portfolio",
     "evolutionChart": "Detailed Evolution",
     "filterByClassAsset": "Filter by class or institution",
-    "allClassifications": "All classes",
-    "allInstitutions": "All institutions",
-    "allAssets": "All assets",
-    "allProductTypes": "All product types",
+    "allClassifications": "Class",
+    "allInstitutions": "Institution",
+    "allAssets": "Asset",
+    "allProductTypes": "Type",
     "institution": "Institution",
     "productType": "Product type",
     "asset": "Asset",
@@ -69,8 +72,8 @@
     "oneInstitution": "1 institution"
   },
   "settings": {
-    "title": "Settings and Database",
-    "subtitle": "Manage system options and edit raw data from your database (CSV).",
+    "title": "Settings",
+    "subtitle": "Categories, data and account.",
     "classifications": "Classifications",
     "classPlaceholder": "E.g.: Variable Income BR",
     "assets": "Assets/Institutions",
@@ -134,7 +137,7 @@
     "saveGoals": "Save Goals",
     "goalsSaved": "Goals saved successfully!",
     "tabTags": "Tags",
-    "tabBudgets": "Budgets",
+    "tabBudgets": "Budget",
     "tabData": "Data",
     "tabImport": "Import / Export",
     "tabAccount": "Account",
@@ -191,7 +194,10 @@
     "assetNameLabel": "Assets",
     "assetNamePlaceholder": "E.g.: CDB 100%",
     "dataEmptyTitle": "No records",
-    "dataEmptyDesc": "Import a file or add wealth in the app."
+    "dataEmptyDesc": "Import a file or add wealth in the app.",
+    "budgetFromPlan": "The budget comes from the Plan",
+    "budgetFromPlanHint": "Each spending line tied to a category is its limit in Cash flow.",
+    "budgetOpenPlan": "Edit in the Plan"
   },
   "addAsset": {
     "title": "Add Asset",
@@ -289,7 +295,7 @@
     "ofBudget": "of {amount} budgeted"
   },
   "entry": {
-    "title": "New entry",
+    "title": "Add",
     "portfolio": "Portfolio",
     "income": "Income",
     "expense": "Expense",
@@ -342,7 +348,15 @@
     "writeOverrideDesc": "Deletes everything in this month and saves only what you filled.",
     "beforeLabel": "Before ({date}): {amount}",
     "savedAppend": "{count} row(s) appended to {date}.",
-    "savedOverride": "Month {date} replaced ({count} row(s))."
+    "savedOverride": "Month {date} replaced ({count} row(s)).",
+    "pick": {
+      "close": "Close the month",
+      "closeDesc": "Net worth and statements",
+      "move": "Expense or income",
+      "moveDesc": "One entry by hand",
+      "asset": "New asset",
+      "assetDesc": "An investment not yet in the portfolio"
+    }
   },
   "filters": {
     "thisWeek": "This Week",
@@ -386,9 +400,20 @@
     "disclaimer": "Educational tool, not investment advice. Data is from the previous business day's close and may contain errors: check the company's filings before deciding."
   },
   "closing": {
-    "title": "Month close",
+    "title": "Close the month",
     "short": "Bank screenshots",
-    "subtitle": "Drop the screenshots of every bank. FinTrack reads them, checks the sums against the totals each bank shows and adds the month to your portfolio. Screenshots stay on this device. The checking screens are in Portuguese."
+    "subtitle": "Three steps. Screenshots stay on this device.",
+    "step1": "Net worth",
+    "step1Hint": "Drop the bank screenshots, or use a shortcut",
+    "step2": "Statements",
+    "step2Hint": "Account and card bill CSV",
+    "step3": "Month summary",
+    "step3Hint": "One page to keep or print",
+    "byHand": "Update values by hand",
+    "byFile": "Read a PDF or spreadsheet",
+    "loading": "Loading the screenshot reader…",
+    "failed": "The screenshot reader did not load.",
+    "retry": "Try again"
   },
   "flow": {
     "title": "Cash flow",
@@ -437,7 +462,7 @@
     },
     "where": {
       "title": "Spending by category",
-      "subtitle": "Tap to see the places. The mark is the budget.",
+      "subtitle": "Tap to see the places. The mark is the budget from the Plan.",
       "budget": "Budget",
       "none": "No spending this month."
     },
@@ -463,7 +488,7 @@
       "weekly": "weekly"
     },
     "trend": {
-      "title": "Last 12 months",
+      "title": "Month by month",
       "subtitle": "Income, spending and savings rate"
     },
     "table": {
@@ -484,7 +509,7 @@
       "title": "Month statements",
       "subtitle": "Drop the account CSV and the card bill CSV. You only review what the app does not know.",
       "drop": "Drop the CSV files here or click to choose",
-      "dropHint": "Nubank: account statement and card bill",
+      "dropHint": "Nubank is read automatically. Other banks: you pick the columns.",
       "onlyCsv": "Send .csv statement or bill files.",
       "unknown": "Unknown format",
       "lines": "{n} lines",
@@ -512,7 +537,18 @@
       "saving": "Saving…",
       "saved": "{n} saved, {dup} already existed.",
       "seeFlow": "See in Cash flow",
-      "addAccountToo": "Import the account statement too to see income and investments."
+      "addAccountToo": "Import the account statement too to see income and investments.",
+      "other": "Another bank",
+      "noLines": "No lines read. Check the columns.",
+      "bank": "Bank",
+      "col": {
+        "date": "Date column",
+        "description": "Description column",
+        "value": "Amount column"
+      },
+      "isCard": "Card bill (purchases are positive)",
+      "owner": "Whose it is",
+      "ownerMe": "Mine"
     },
     "bridge": {
       "title": "Cash flow and net worth",
@@ -542,6 +578,15 @@
       "fromBalance": "Taken from balance",
       "ofIncome": "{v} of income",
       "note": "Card bill payments and transfers between your accounts are left out."
+    },
+    "price": {
+      "title": "Price changed",
+      "subtitle": "Fixed charges against earlier months"
+    },
+    "owners": {
+      "title": "Spending per person",
+      "subtitle": "Set when each statement is imported",
+      "income": "Income {v}"
     }
   },
   "plan": {
@@ -840,6 +885,154 @@
       "return": {
         "title": "Return and inflation",
         "text": "Your own assumptions, with no source. Try other values under Goal."
+      }
+    },
+    "track": {
+      "title": "Plan vs actual, month by month",
+      "subtitle": "Above zero: ahead",
+      "empty": "Shows from the next closing on.",
+      "diff": "Difference"
+    },
+    "extra": {
+      "title": "Extra money: pay the loan or invest?",
+      "subtitle": "Same outlay on both paths; result at the end of the term",
+      "amount": "Extra per month",
+      "empty": "Type an amount to compare.",
+      "amortize": "Pay the loan",
+      "invest": "Invest",
+      "paidIn": "Paid off in {time}",
+      "winAmortize": "Paying the loan leaves {v} more in {years} years.",
+      "winInvest": "Investing leaves {v} more in {years} years.",
+      "note": "Interest paid: {a} paying early, {b} on the full term. Uses the return and inflation from the Goal tab."
+    },
+    "scen": {
+      "title": "Scenarios side by side",
+      "subtitle": "Other homes against the current plan",
+      "add": "Scenario",
+      "newName": "Home {n}",
+      "name": "Name",
+      "down": "Down %",
+      "rate": "Rate %",
+      "years": "Years",
+      "when": "Buy in",
+      "col": "Scenario",
+      "left": "Left per month",
+      "lowest": "Lowest cash"
+    }
+  },
+  "hub": {
+    "title": "Summary",
+    "open": "Open",
+    "ahead": "Ahead",
+    "status": {
+      "closeMonth": "Close {month}",
+      "allDone": "Months up to date",
+      "done": "closed",
+      "open": "pending",
+      "noWorth": "net worth missing",
+      "noStatement": "statement missing"
+    },
+    "wealth": {
+      "title": "Net worth in {month}",
+      "withGoods": "{v} with property and car ({goods})",
+      "month": "This month",
+      "saved": "New money",
+      "earned": "Return",
+      "real": "Actual",
+      "plan": "Plan"
+    },
+    "plan": {
+      "title": "Plan",
+      "pace": "Pace",
+      "ahead": "{time} ahead",
+      "behind": "{time} behind",
+      "surplus": "Planned monthly surplus",
+      "missing": "To go",
+      "income": "Net income per month",
+      "spend": "Spending per month"
+    },
+    "month": {
+      "title": "Cash flow in {month}",
+      "left": "Left over",
+      "ofBudget": "Budget {v}",
+      "planLeft": "Plan {v}",
+      "avg": "{n}-month average: {v}",
+      "empty": "Import the account statement to see the month."
+    },
+    "alloc": {
+      "title": "Allocation",
+      "subtitle": "Current / target. The mark is the target.",
+      "target": "Target",
+      "next": "Next contribution of {v}:",
+      "set": "Set target",
+      "edit": "Edit target",
+      "done": "Done",
+      "editTitle": "Target per class (%)",
+      "editHint": "Sum: {v}%. The app rescales to 100.",
+      "now": "Now {v}"
+    },
+    "return": {
+      "title": "Return",
+      "subtitle": "Without new money, {n} months",
+      "mine": "You",
+      "empty": "Needs two months in a row with net worth and statement.",
+      "note": "Estimate: change − month surplus − FGTS and pension from the plan.",
+      "chartTitle": "Where the change came from",
+      "chartSubtitle": "New money and return, month by month"
+    },
+    "bills": {
+      "title": "Upcoming bills",
+      "subtitle": "Yearly bills from the plan and card installments",
+      "empty": "No bills in sight.",
+      "card": "Card installments",
+      "home": "Home down payment and costs"
+    },
+    "reserve": {
+      "title": "Reserve",
+      "subtitle": "{n}-month goal: {v}",
+      "months": "{n} months",
+      "free": "{v} free to invest",
+      "short": "{v} short",
+      "empty": "No liquid money or monthly spending to compute.",
+      "goal": "Goal in months"
+    },
+    "attention": {
+      "none": "All in order.",
+      "pending": "{month} still open",
+      "needBoth": "Net worth and statement missing",
+      "needWorth": "Net worth missing",
+      "needStatement": "Account statement missing",
+      "priceUp": "{name} got pricier",
+      "priceDown": "{name} got cheaper",
+      "priceDetail": "{a} → {b} ({p})"
+    },
+    "report": {
+      "title": "{month} on one page",
+      "print": "Print",
+      "worth": "Net worth",
+      "change": "Change in the month",
+      "goal": "Goal expected in",
+      "top": "Top spending",
+      "noFlow": "No statement for this month."
+    },
+    "goods": {
+      "title": "Property and car",
+      "subtitle": "Outside banks and brokers",
+      "property": "Property in your name",
+      "car": "Car",
+      "total": "Net worth with these:"
+    },
+    "stocks": {
+      "title": "Your stocks in the screener",
+      "subtitle": "Indicators, not advice",
+      "open": "Open Stocks",
+      "score": "score {v}",
+      "verdict": {
+        "oportunidade": "Cheap and good",
+        "barata_risco": "Cheap, with risk",
+        "boa_cara": "Good, but pricey",
+        "neutra": "Neutral",
+        "evitar": "Avoid"
       }
     }
   }

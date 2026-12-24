@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useTranslation } from "@/lib/i18n";
-import { usePlanData } from "@/components/plan/usePlanData";
+import { useHub } from "@/components/hub/useHub";
+import { ExtraPayCard, SafetyRow, ScenariosCard, TrackCard } from "@/components/plan/Extras";
 import { PLAN_TABS, PlanTab, PlanTabs } from "@/components/plan/ui";
 import Overview from "@/components/plan/Overview";
 import Income from "@/components/plan/Income";
@@ -13,7 +14,7 @@ import Sources from "@/components/plan/Sources";
 
 export default function PlanPage() {
     const { t, formatCompactCurrency } = useTranslation();
-    const data = usePlanData();
+    const data = useHub();
     // Tab from the link (?tab=spending), kept in the address without adding history entries.
     // The first paint is the loading spinner on server and browser alike, so reading the address here is safe.
     const [tab, setTab] = useState<PlanTab>(() => {
@@ -61,10 +62,10 @@ export default function PlanPage() {
 
             <PlanTabs active={tab} onChange={go} />
 
-            {tab === "overview" && <Overview data={data} go={go} />}
+            {tab === "overview" && <><Overview data={data} go={go} /><TrackCard h={data} /><SafetyRow h={data} /></>}
             {tab === "income" && <Income data={data} />}
             {tab === "spending" && <Spending data={data} />}
-            {tab === "home" && <HomeTab data={data} />}
+            {tab === "home" && <><HomeTab data={data} /><ExtraPayCard h={data} /><ScenariosCard h={data} /></>}
             {tab === "goal" && <Goal data={data} />}
             {tab === "sources" && <Sources data={data} />}
         </div>
