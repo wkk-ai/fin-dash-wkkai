@@ -89,18 +89,17 @@ export default function Header() {
                     </h2>
                 </div>
 
-                <div className="flex flex-1 justify-end items-center gap-2 lg:gap-4 min-w-0">
-                    <nav className="hidden lg:flex gap-1 text-sm font-medium">
+                {/* Menu sits right after the logo, so its icons never move when the right side changes. */}
+                <nav className="hidden lg:flex gap-1 text-sm font-medium ml-6 xl:ml-10">
                         {navLinks.map((link) => {
                             const isActive = cleanPath === link.href || (link.href === "/" && cleanPath === "/index");
                             return (
                                 <Link
                                     key={link.name}
                                     href={link.href}
-                                    title={link.name}
                                     aria-label={link.name}
                                     className={cn(
-                                        "flex items-center px-2 min-[1800px]:px-4 py-2 transition-colors group",
+                                        "relative flex items-center px-2 min-[1800px]:px-4 py-2 transition-colors group outline-none",
                                         isActive
                                             ? "text-slate-900 dark:text-white"
                                             : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -115,25 +114,31 @@ export default function Header() {
                                         >
                                             {link.icon}
                                         </span>
-                                        {/* Labels need ~1800px; below that only the open page keeps its name. */}
-                                        <span className={cn("whitespace-nowrap select-none transition-all", isActive ? "font-bold" : "font-medium hidden min-[1800px]:inline")}>
+                                        {/* Names need ~1800px. Below that every tab is an icon (same place on every page) and the name shows on hover. */}
+                                        <span className="whitespace-nowrap select-none hidden min-[1800px]:inline font-semibold">
                                             {link.name}
                                         </span>
                                         {isActive && (
                                             <span className="absolute -bottom-2.5 left-0 right-0 h-[2.5px] rounded-full bg-primary shadow-[0_0_10px_2px_rgba(59,130,246,0.6)]" />
                                         )}
                                     </div>
+                                    <span
+                                        role="tooltip"
+                                        className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 whitespace-nowrap rounded-md bg-slate-900 dark:bg-slate-700 px-2 py-1 text-xs font-semibold text-white shadow-lg opacity-0 transition-opacity duration-100 group-hover:opacity-100 group-focus-visible:opacity-100 min-[1800px]:hidden z-50"
+                                    >
+                                        {link.name}
+                                    </span>
                                 </Link>
                             );
                         })}
-                    </nav>
+                </nav>
 
-
-
-                    <div className="h-6 w-px bg-border-light dark:bg-border-dark mx-1 hidden lg:block"></div>
-
+                <div className="flex flex-1 justify-end items-center gap-2 lg:gap-4 min-w-0">
                     <div className="flex items-center gap-2 sm:gap-3">
-                        {showValuation && <ValuationToggle />}
+                        {/* Only the dashboard and portfolio use it; elsewhere its space is kept so nothing shifts. */}
+                        <div className={cn(!showValuation && "invisible")} aria-hidden={!showValuation}>
+                            <ValuationToggle />
+                        </div>
 
                         <button
                             onClick={() => openEntry("ai")}
