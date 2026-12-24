@@ -3,6 +3,7 @@
 import { ReactNode } from "react";
 import { useTheme } from "next-themes";
 import { Kind } from "@/lib/cashflow";
+import { formatMonthYear } from "@/lib/utils";
 
 /** Shared look for the cash-flow screens (same card style as the rest of the dashboard). */
 export function Card({ title, subtitle, action, children, className = "" }: {
@@ -15,7 +16,7 @@ export function Card({ title, subtitle, action, children, className = "" }: {
     return (
         <section className={`rounded-xl bg-surface border border-border shadow-sm p-5 md:p-6 flex flex-col min-w-0 ${className}`}>
             {(title || action) && (
-                <div className="flex items-start justify-between gap-3 mb-5">
+                <div className={`flex items-start justify-between gap-3 ${children ? "mb-5" : ""}`}>
                     <div className="min-w-0">
                         {title && <h3 className="text-base md:text-lg font-bold text-foreground">{title}</h3>}
                         {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
@@ -70,7 +71,20 @@ export function useFlowColors() {
 export function monthLabel(month: string, locale: string, style: "long" | "short" = "long"): string {
     const [y, m] = month.split("-").map(Number);
     const d = new Date(Date.UTC(y, m - 1, 15));
-    return d.toLocaleDateString(locale, { month: style, year: style === "long" ? "numeric" : "2-digit", timeZone: "UTC" }).replace(".", "");
+    if (style === "short") return formatMonthYear(d, locale);
+    return d.toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+/** Round axis steps (1, 2, 2.5, 5 × 10ⁿ) so labels never read "R$ 650" between "1 mil" and "0". */
+export function niceTicks(min: number, max: number, target = 4): number[] {
+    const lo = Math.min(0, min), hi = Math.max(0, max);
+    const span = hi - lo || 1;
+    const raw = span / target;
+    const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map((k) => k * pow).find((v) => v >= raw) || raw;
+    const out: number[] = [];
+    for (let v = Math.floor(lo / step) * step; v <= Math.ceil(hi / step) * step + step / 1e6; v += step) out.push(Math.round(v * 100) / 100);
+    return out;
 }
 
 /** "PADARIA CENTRAL" → "Padaria Central" (bank exports shout); mixed-case names stay as they are. */

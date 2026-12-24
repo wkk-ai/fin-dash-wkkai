@@ -391,7 +391,7 @@
   },
   "flow": {
     "title": "Cash flow",
-    "subtitle": "What came in, what you spent and where the rest went.",
+    "subtitle": "What came in, what went out and what was left.",
     "emptyTitle": "No entries yet",
     "emptyDesc": "Import your account statement and card bill in Month close.",
     "importCta": "Import statements",
@@ -411,7 +411,7 @@
     },
     "kpi": {
       "income": "Income",
-      "incomeHint": "Salary and other real income",
+      "incomeHint": "Salary and other income",
       "coupons": "+ {v} in coupons and dividends",
       "consumption": "Spending",
       "vsPrev": "{v} vs last month",
@@ -419,7 +419,7 @@
       "savingsRate": "Savings rate",
       "avg6": "6-month average: {v}",
       "invested": "Invested this month",
-      "investedHint": "Investments minus redemptions"
+      "investedHint": "Investments − redemptions"
     },
     "alerts": {
       "title": "Heads up",
@@ -436,7 +436,7 @@
     },
     "where": {
       "title": "Spending by category",
-      "subtitle": "Tap a category to see where it went. The mark is the budget.",
+      "subtitle": "Tap to see the places. The mark is the budget.",
       "budget": "Budget",
       "none": "No spending this month."
     },
@@ -457,7 +457,7 @@
     },
     "recurring": {
       "title": "Recurring",
-      "subtitle": "Charges that repeat, cost per month",
+      "subtitle": "Cost per month",
       "none": "Not enough months yet.",
       "weekly": "weekly"
     },
@@ -481,9 +481,9 @@
     },
     "import": {
       "title": "Month statements",
-      "subtitle": "Drop the account CSV and the card bill CSV together. What the app already knows goes in by itself; you only review the rest.",
+      "subtitle": "Drop the account CSV and the card bill CSV. You only review what the app does not know.",
       "drop": "Drop the CSV files here or click to choose",
-      "dropHint": "Nubank: account statement (Data, Valor, Identificador, Descrição) and card bill (date, title, amount)",
+      "dropHint": "Nubank: account statement and card bill",
       "onlyCsv": "Send .csv statement or bill files.",
       "unknown": "Unknown format",
       "lines": "{n} lines",
@@ -499,31 +499,31 @@
       "balanceOff": "Does not match. A line is missing or the period differs.",
       "checkCard": "Card check",
       "cardTotal": "Purchases on the bill: {total}",
-      "cardHint": "Compare with the bill total in the bank app. Paying the bill does not count as spending.",
+      "cardHint": "Compare with the bill total in the bank app.",
       "needYou": "{n} lines need you",
       "allKnown": "Every line already has a kind and category",
       "summary": "{total} new · {dup} already saved",
       "showAll": "Show all",
       "showNeed": "Only the ones that need you",
       "unknownCredit": "credit with no origin in the statement",
-      "privacy": "Document numbers, branch and account are removed before saving. Files are not stored.",
+      "privacy": "Document numbers, branch and account are removed before saving.",
       "save": "Save {n} entries",
       "saving": "Saving…",
       "saved": "{n} saved, {dup} already existed.",
       "seeFlow": "See in Cash flow",
-      "addAccountToo": "Tip: import the account statement too to see income, investments and savings rate."
+      "addAccountToo": "Import the account statement too to see income and investments."
     },
     "bridge": {
       "title": "Cash flow and net worth",
-      "subtitle": "Where the net worth change came from in {month}",
+      "subtitle": "Where the change in {month} came from",
       "open": "Open Cash flow",
       "delta": "Net worth change",
       "deltaHint": "Between the last two closes",
       "chartTitle": "What you saved × what the market did",
-      "chartSubtitle": "Net worth change = month's savings + the rest",
-      "savings": "Month's savings (income − spending)",
-      "rest": "Rest (market, yield, FGTS, pension)",
-      "note": "The rest also includes date gaps: prints are taken a few days after month end and statements run to the last day."
+      "chartSubtitle": "Change = month's savings + the rest",
+      "savings": "Month's savings",
+      "rest": "Rest (market, yield, FGTS)",
+      "note": "The rest includes date gaps between prints and statements."
     },
     "strip": {
       "title": "Cash flow for {month}",
@@ -540,7 +540,7 @@
       "left": "Stayed in the account",
       "fromBalance": "Taken from balance",
       "ofIncome": "{v} of income",
-      "note": "Transfers between your accounts and paying the card bill are left out: the purchases are what count."
+      "note": "Card bill payments and transfers between your accounts are left out."
     }
   }
 }

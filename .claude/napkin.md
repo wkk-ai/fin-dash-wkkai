@@ -1,5 +1,42 @@
 # Napkin — mistakes and corrections (stock-picker)
 
+## Front-end checks (highest priority, added 2026-12-24)
+
+1. **[2026-12-24] Shipped a top bar that overlapped the logo and cut off buttons on laptop widths.**
+   Do instead: before pushing any header or layout change, screenshot 390, 768, 1024, 1280, 1366, 1440, 1536 and 1920px and run the "any element past the viewport edge" check. Never check only one desktop width.
+2. **[2026-12-24] Menu tabs moved between pages** (a control that exists only on some pages sat before them, and only the open tab showed its name).
+   Do instead: navigation must sit at the same x on every page. Anchor it to the logo, give every tab the same content and font weight, and keep the space of page-specific controls (`invisible`, not removed). Prove it by comparing tab positions across all pages.
+3. **[2026-12-24] Icon-only buttons relied on the slow browser `title` tooltip.**
+   Do instead: every icon-only control gets an instant custom tooltip on hover and keyboard focus, plus `aria-label`.
+4. **[2026-12-24] Local screenshots without the icon font hid real bugs** (icons render as words, widths are wrong).
+   Do instead: serve Material Symbols and Manrope locally to the harness (npm `material-symbols`, `@fontsource/manrope`) and route the Google Fonts request to them.
+5. **[2026-12-24] Full-page screenshots show Recharts bars as missing** (the resize restarts the animation).
+   Do instead: judge charts from viewport screenshots after scrolling and waiting 2s, or count `.recharts-bar-rectangle` in the DOM.
+6. **[2026-12-24] `cn("pl-9", inputClass)` lost to `px-3` inside the shared class**, so the search icon covered the text.
+   Do instead: put the override last: `cn(inputClass, "pl-9")`.
+7. **[2026-12-24] Chart axes mixed languages and odd steps** ("Aug 26" next to "ago de 26"; "R$ 650" between "1 mil" and "0").
+   Do instead: month labels only through `formatMonthYear(date, locale)` ("nov/26"); bar-chart y axes through `niceTicks`.
+8. **[2026-12-24] A section used `max-w-7xl` while its neighbours were full width**, so its edges did not line up.
+   Do instead: sections inherit the page width; never add a second max-width inside a page.
+
+## Data safety (added 2026-12-05)
+
+1. **[2026-12-05] Edits deleted the whole table and wrote it back** (movements, and net worth "save").
+   Do instead: change rows by id. For a full replace, insert the new rows first and delete the old ones only after that worked.
+2. **[2026-12-05] Reads stopped at Supabase's 1,000-row limit.**
+   Do instead: use `selectAll` (pages with `.range`) for any table that grows.
+3. **[2026-12-05] A daily ping that only hit auth/health let the Supabase project pause.**
+   Do instead: the keep-alive must run a real database call (`rpc/keep_alive`) and fail loudly.
+4. **[2026-12-05] Bank descriptions carried CPF, branch and account numbers into the table.**
+   Do instead: run `stripPii` before saving (the database trigger does it too); never put real statements in tests.
+
+## User directives
+
+1. **[2026-12-24] On-screen text must be short.** Do instead: one short line per subtitle or hint; cut explanations.
+2. **[2026-12-24] Importing only the card bill makes a month look complete when it is not.** Do instead: views that need income show a month only when the account statement is there.
+
+## Older notes
+
 - 2026-11-07: Launched 13 parallel reader agents over ~50M chars of PDFs at once; all hit the 5-hour usage limit before saving anything. Next time: extract relevant passages locally first, read in small batches, and make agents write notes after every chunk.
 - 2026-11-07: Google Drive connector can't download files > ~5 MB (message too large). Use the Mac's synced Drive folder + stage files; folders deeper than 7 levels can't be staged.
 - 2026-11-07: GitHub Pages on this private repo failed before ("Ensure GitHub Pages has been enabled"). Pages must be turned on in repo Settings, and private repos need GitHub Pro or the repo made public.

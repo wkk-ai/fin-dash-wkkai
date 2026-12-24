@@ -110,7 +110,7 @@ export default function Portfolio() {
             });
             const value = filtered.reduce((sum, d) => sum + d.Value, 0);
             return {
-                name: dateObjects[dateStr] ? formatMonthYear(dateObjects[dateStr]) : dateStr,
+                name: dateObjects[dateStr] ? formatMonthYear(dateObjects[dateStr], locale) : dateStr,
                 value,
             };
         });

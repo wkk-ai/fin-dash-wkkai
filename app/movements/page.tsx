@@ -12,7 +12,7 @@ import {
 import { fetchMovements, fetchNetWorth, movementToFlow } from "@/lib/supabase-data";
 import { Card, ChartTooltip, Kpi, monthLabel, pct, useFlowColors } from "@/components/flow/ui";
 import FlowTable from "@/components/flow/FlowTable";
-import { monthLabelTitle, prettyName } from "@/components/flow/ui";
+import { monthLabelTitle, niceTicks, prettyName } from "@/components/flow/ui";
 
 /** Liquid money in the latest snapshot up to `month`: cash, caixinhas and cofrinhos. */
 function liquidOn(netWorth: AssetEntry[], month: string): number | null {
@@ -136,6 +136,8 @@ export default function FlowPage() {
     ].filter((x) => x.value > 0.005);
     const splitBase = Math.max(totalIn, split.reduce((a, x) => a + x.value, 0)) || 1;
 
+    const instTicks = niceTicks(0, Math.max(1, ...view.schedule.map((x) => x.value)));
+    const trendTicks = niceTicks(0, Math.max(1, ...view.trend.map((x) => Math.max(x.income, x.consumption))));
     const delta = (cur: number, before: number) => (before > 0 ? (cur - before) / before : null);
     const consDelta = prev.count >= 20 && prev.income > 0 ? delta(s.consumption, prev.consumption) : null;
     const maxCat = Math.max(1, ...s.byCategory.map((x) => Math.max(x.value, view.budgetMap[x.category] || 0)));
@@ -281,7 +283,7 @@ export default function FlowPage() {
                                     <BarChart data={view.schedule.map((x) => ({ month: monthLabel(x.month, locale, "short"), value: x.value }))} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={c.grid} />
                                         <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: c.axis }} />
-                                        <YAxis tickLine={false} axisLine={false} width={64} tick={{ fontSize: 11, fill: c.axis }} tickFormatter={(v) => formatCompactCurrency(v)} />
+                                        <YAxis tickLine={false} axisLine={false} width={64} tick={{ fontSize: 11, fill: c.axis }} tickFormatter={(v) => formatCompactCurrency(v)} ticks={instTicks} domain={[0, instTicks[instTicks.length - 1]]} />
                                         <Tooltip
                                             cursor={{ fill: c.dark ? "rgba(255,255,255,0.04)" : "rgba(15,23,42,0.04)" }}
                                             content={({ active, payload }) => active && payload?.length ? <ChartTooltip title={String(payload[0].payload.month)} rows={[{ label: t("flow.value"), value: formatCurrency(Number(payload[0].value)), color: c.spend }]} /> : null}
@@ -349,7 +351,7 @@ export default function FlowPage() {
                             <ComposedChart data={view.trend} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={c.grid} />
                                 <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: c.axis }} />
-                                <YAxis yAxisId="v" tickLine={false} axisLine={false} width={72} tick={{ fontSize: 11, fill: c.axis }} tickFormatter={(v) => formatCompactCurrency(v)} />
+                                <YAxis yAxisId="v" tickLine={false} axisLine={false} width={72} tick={{ fontSize: 11, fill: c.axis }} tickFormatter={(v) => formatCompactCurrency(v)} ticks={trendTicks} domain={[0, trendTicks[trendTicks.length - 1]]} />
                                 <YAxis yAxisId="r" orientation="right" tickLine={false} axisLine={false} width={40} domain={[0, 100]} tick={{ fontSize: 11, fill: c.axis }} tickFormatter={(v) => `${v}%`} />
                                 <Tooltip
                                     content={({ active, payload }) => {
@@ -383,7 +385,7 @@ export default function FlowPage() {
                     </button>
                 }
             >
-                {showTable ? <FlowTable flows={view.monthFlows} categories={categories} onChanged={() => void load()} /> : <></>}
+                {showTable ? <FlowTable flows={view.monthFlows} categories={categories} onChanged={() => void load()} /> : null}
             </Card>
         </div>
     );

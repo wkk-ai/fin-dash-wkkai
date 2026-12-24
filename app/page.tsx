@@ -145,7 +145,7 @@ export default function Home() {
       </section>
 
       {/* Divider */}
-      <div className="h-px bg-border max-w-7xl mx-auto" />
+      <div className="h-px bg-border" />
 
       {/* Projections Section */}
       <section id="projections" className="animate-in fade-in slide-in-from-bottom-8 duration-1000">

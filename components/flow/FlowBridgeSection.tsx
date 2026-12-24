@@ -7,7 +7,7 @@ import { useTranslation } from "@/lib/i18n";
 import { BudgetEntry } from "@/types/database";
 import { Flow, avgSavingsRate, monthOf, netWorthBridge, summarize, toIso } from "@/lib/cashflow";
 import { fetchMovements, movementToFlow } from "@/lib/supabase-data";
-import { Card, ChartTooltip, Kpi, monthLabel, pct, useFlowColors } from "./ui";
+import { Card, ChartTooltip, Kpi, monthLabel, niceTicks, pct, useFlowColors } from "./ui";
 
 /**
  * Home: how the month's net worth change splits into "what you saved from income" and "the rest"
@@ -47,10 +47,15 @@ export default function FlowBridgeSection({ uniqueDates, dateValues }: { uniqueD
     const s = summarize(flows, last.month);
     const avg = avgSavingsRate(flows, last.month, 6);
     const totalBudget = budgets.reduce((a, b) => a + (Number(b.Budget) || 0), 0);
+    // Stacked by sign: the axis must cover the sum of the positive parts and the sum of the negative parts.
+    const ticks = niceTicks(
+        Math.min(0, ...bridges.map((b) => Math.min(b.savings, 0) + Math.min(b.rest, 0))),
+        Math.max(0, ...bridges.map((b) => Math.max(b.savings, 0) + Math.max(b.rest, 0))),
+    );
     const chart = bridges.map((b) => ({ month: monthLabel(b.month, locale, "short"), savings: b.savings, rest: b.rest, delta: b.delta }));
 
     return (
-        <div className="max-w-7xl mx-auto flex flex-col gap-6">
+        <div className="flex flex-col gap-6">
             <div className="flex items-end justify-between gap-4">
                 <div>
                     <h2 className="text-xl md:text-2xl font-bold text-foreground">{t("flow.bridge.title")}</h2>
@@ -81,7 +86,7 @@ export default function FlowBridgeSection({ uniqueDates, dateValues }: { uniqueD
                         <BarChart data={chart} stackOffset="sign" margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={c.grid} />
                             <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: c.axis }} />
-                            <YAxis tickLine={false} axisLine={false} width={72} tick={{ fontSize: 11, fill: c.axis }} tickFormatter={(v) => formatCompactCurrency(v)} />
+                            <YAxis tickLine={false} axisLine={false} width={72} tick={{ fontSize: 11, fill: c.axis }} tickFormatter={(v) => formatCompactCurrency(v)} ticks={ticks} domain={[ticks[0], ticks[ticks.length - 1]]} />
                             <ReferenceLine y={0} stroke={c.axis} />
                             <Tooltip
                                 cursor={{ fill: c.dark ? "rgba(255,255,255,0.04)" : "rgba(15,23,42,0.04)" }}

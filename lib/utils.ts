@@ -85,9 +85,11 @@ export function formatCustomDate(date: Date): string {
 }
 
 /** Chart / tooltip label from a DB snapshot date. Always UTC so day-1 is not the previous month in Brazil. */
+/** Short month for chart axes, the same everywhere and in the app language: "nov/26". */
 export function formatMonthYear(date: Date, locale: string = "en-US"): string {
     if (isNaN(date.getTime())) return "";
-    return date.toLocaleString(locale, { month: "short", year: "2-digit", timeZone: "UTC" });
+    const m = date.toLocaleString(locale, { month: "short", timeZone: "UTC" }).replace(".", "");
+    return `${m}/${String(date.getUTCFullYear()).slice(2)}`;
 }
 
 /** Calendar month key YYYY-MM (UTC). */

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatMonthYear } from "@/lib/utils";
 import { useState } from "react";
 import { useTheme } from "next-themes";
 import { useTranslation } from "@/lib/i18n";
@@ -24,7 +25,7 @@ interface ProjectionsSectionProps {
 }
 
 export default function ProjectionsSection({ currentWealth, params, setParams, suggestedAddition }: ProjectionsSectionProps) {
-    const { t, formatCurrency, formatCompactCurrency } = useTranslation();
+    const { t, formatCurrency, formatCompactCurrency, locale } = useTranslation();
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === "dark";
 
@@ -51,7 +52,7 @@ export default function ProjectionsSection({ currentWealth, params, setParams, s
 
     projectionData.push({
         month: 0,
-        name: today.toLocaleString('default', { month: 'short', year: '2-digit' }),
+        name: formatMonthYear(new Date(Date.UTC(today.getFullYear(), today.getMonth(), 15)), locale),
         value: simulatedWealth,
         invested: totalInvested,
     });
@@ -64,7 +65,7 @@ export default function ProjectionsSection({ currentWealth, params, setParams, s
             const futureDate = new Date(today.getFullYear(), today.getMonth() + i, 1);
             projectionData.push({
                 month: i,
-                name: futureDate.toLocaleString('default', { month: 'short', year: '2-digit' }),
+                name: formatMonthYear(new Date(Date.UTC(futureDate.getFullYear(), futureDate.getMonth(), 15)), locale),
                 value: simulatedWealth,
                 invested: totalInvested,
             });

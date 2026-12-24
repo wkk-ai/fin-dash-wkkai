@@ -39,7 +39,7 @@ export default function DashboardSection({ data, uniqueDates, dateValues, dateOb
 
     // Wealth Evolution history for chart
     const wealthHistory = uniqueDates.map(dateStr => ({
-        name: formatMonthYear(dateObjects[dateStr]),
+        name: formatMonthYear(dateObjects[dateStr], locale),
         value: dateValues[dateStr]
     }));
 
