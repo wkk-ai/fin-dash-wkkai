@@ -53,6 +53,11 @@ export interface PlanData {
     baseline: Start | null;
     liquid: number | null;
     real: RealFlow;
+    /** Every net worth line, in the chosen valuation (market or curve). */
+    netWorth: AssetEntry[];
+    flows: Flow[];
+    /** Budgets typed in Settings before the plan existed. */
+    oldBudgets: { category: string; budget: number }[];
 }
 
 export function usePlanData(): PlanData {
@@ -60,6 +65,7 @@ export function usePlanData(): PlanData {
     const [plan, setPlan] = useState<PlanState>(DEFAULT_PLAN);
     const [raw, setRaw] = useState<AssetEntry[]>([]);
     const [flows, setFlows] = useState<Flow[]>([]);
+    const [oldBudgets, setOldBudgets] = useState<{ category: string; budget: number }[]>([]);
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
     const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -69,11 +75,12 @@ export function usePlanData(): PlanData {
 
     useEffect(() => {
         let alive = true;
-        const readData = () => Promise.all([fetchNetWorth().catch(() => []), fetchMovements().catch(() => ({ movements: [] }))])
+        const readData = () => Promise.all([fetchNetWorth().catch(() => []), fetchMovements().catch(() => ({ movements: [], budgets: [] }))])
             .then(([nw, mov]) => {
                 if (!alive) return;
                 setRaw(nw);
-                setFlows(mov.movements.map(movementToFlow));
+                setFlows(mov.movements.map(movementToFlow).filter((f) => f.txDate));
+                setOldBudgets((mov.budgets || []).map((b) => ({ category: b.Category, budget: Number(b.Budget) || 0 })));
             });
         Promise.all([fetchPlan(), readData()])
             .then(([p]) => { if (!alive) return; setPlan(p.plan); loaded.current = true; })
@@ -123,5 +130,5 @@ export function usePlanData(): PlanData {
 
     useEffect(() => () => { if (timer.current) clearTimeout(timer.current); flush(); }, [flush]);
 
-    return { loading, failed, plan, update, saveState, snapshots, start, baseline, liquid, real };
+    return { loading, failed, plan, update, saveState, snapshots, start, baseline, liquid, real, netWorth, flows, oldBudgets };
 }

@@ -34,6 +34,7 @@ export interface MovementEntry {
   InstallmentTotal?: number | null;
   StatementMonth?: string | null;
   Note?: string | null;
+  Owner?: string | null;
 }
 
 export interface BudgetEntry {

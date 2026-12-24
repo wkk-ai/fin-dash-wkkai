@@ -135,12 +135,12 @@ export async function replaceNetWorth(entries: AssetEntry[]): Promise<void> {
 
 // ─── Movements ──────────────────────────────────────────────────────
 
-const MOV_COLS = 'id, date, tx_date, description, category, type, value, kind, source, external_id, counterparty, merchant, installment_n, installment_total, statement_month, note';
+const MOV_COLS = 'id, date, tx_date, description, category, type, value, kind, source, external_id, counterparty, merchant, installment_n, installment_total, statement_month, note, owner';
 
 type MovRow = {
   id: string; date: string; tx_date: string | null; description: string; category: string; type: string; value: number | string;
   kind: string | null; source: string | null; external_id: string | null; counterparty: string | null; merchant: string | null;
-  installment_n: number | null; installment_total: number | null; statement_month: string | null; note: string | null;
+  installment_n: number | null; installment_total: number | null; statement_month: string | null; note: string | null; owner?: string | null;
 };
 
 function mapMovement(row: MovRow): MovementEntry {
@@ -161,6 +161,7 @@ function mapMovement(row: MovRow): MovementEntry {
     InstallmentTotal: row.installment_total,
     StatementMonth: row.statement_month,
     Note: row.note,
+    Owner: row.owner ?? null,
   };
 }
 
@@ -181,6 +182,7 @@ export function movementToFlow(m: MovementEntry): Flow {
     installmentTotal: m.InstallmentTotal,
     statementMonth: m.StatementMonth,
     note: m.Note,
+    owner: m.Owner,
   };
 }
 
@@ -201,6 +203,7 @@ function flowToRow(f: Flow) {
     installment_total: f.installmentTotal ?? null,
     statement_month: f.statementMonth ?? null,
     note: f.note ?? null,
+    owner: f.owner || null,
   };
 }
 

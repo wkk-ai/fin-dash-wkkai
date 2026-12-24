@@ -35,6 +35,8 @@ export interface Flow {
     installmentTotal?: number | null;
     statementMonth?: string | null;
     note?: string | null;
+    /** Whose line it is, when the household tracks more than one person. */
+    owner?: string | null;
 }
 
 /** A parsed statement line before saving, with the reason it needs a human (if any). */
@@ -160,7 +162,7 @@ export function toIso(s: string): string | null {
 // ─── CSV ───────────────────────────────────────────────────────────
 
 /** Small RFC-4180 reader (quotes, commas and newlines inside quotes). */
-export function readCsv(text: string): string[][] {
+export function readCsv(text: string, delimiter = ","): string[][] {
     const rows: string[][] = [];
     let row: string[] = [];
     let cell = "";
@@ -173,7 +175,7 @@ export function readCsv(text: string): string[][] {
                 if (s[i + 1] === '"') { cell += '"'; i++; } else q = false;
             } else cell += c;
         } else if (c === '"') q = true;
-        else if (c === ",") { row.push(cell); cell = ""; }
+        else if (c === delimiter) { row.push(cell); cell = ""; }
         else if (c === "\n" || c === "\r") {
             if (c === "\r" && s[i + 1] === "\n") i++;
             row.push(cell); cell = "";

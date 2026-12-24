@@ -64,6 +64,15 @@ export interface PlanState {
     raisePct: number;
     /** Month the plan was set; later closings are compared with the path from here. */
     baselineMonth: string | null;
+    // Portfolio and safety
+    /** Target share per asset class, in % (rescaled to 100). */
+    alloc: Record<string, number>;
+    /** Months of spending to keep as liquid reserve. */
+    reserveMonths: number;
+    /** Extra money per month tested against the home loan. */
+    extraPay: number;
+    /** Other homes or choices to compare with the current plan. */
+    scenarios: { id: string; name: string; buy: boolean; price: number; downPct: number; ratePct: number; years: number; buyMonth: string }[];
 }
 
 export const DEFAULT_PLAN: PlanState = {
@@ -76,13 +85,15 @@ export const DEFAULT_PLAN: PlanState = {
     buy: false, price: 0, downPct: 20, ratePct: 12, extraRatePct: 2.8, years: 20, system: "sac", costsPct: 4, setup: 0, buyMonth: "",
     target: 1_000_000, owned: 0, countHome: true, realReturnPct: 5, inflationPct: 4, raisePct: 0,
     baselineMonth: null,
+    alloc: {}, reserveMonths: 6, extraPay: 0, scenarios: [],
 };
 
 /** Stored plans may miss fields added later: defaults fill the gaps. */
 export function normalizePlan(raw: unknown): PlanState {
     const r = (raw && typeof raw === "object" ? raw : {}) as Partial<PlanState>;
     const rows = (x: unknown): PlanRow[] => (Array.isArray(x) ? x.filter((y) => y && typeof y === "object").map((y) => ({ ...y, value: Number(y.value) || 0 })) : []);
-    return { ...DEFAULT_PLAN, ...r, monthly: rows(r.monthly), yearly: rows(r.yearly), v: 1 };
+    const alloc = r.alloc && typeof r.alloc === "object" && !Array.isArray(r.alloc) ? r.alloc : {};
+    return { ...DEFAULT_PLAN, ...r, monthly: rows(r.monthly), yearly: rows(r.yearly), alloc, scenarios: Array.isArray(r.scenarios) ? r.scenarios : [], v: 1 };
 }
 
 // ─── Brazilian payroll tables (2026; public figures) ───────────────
