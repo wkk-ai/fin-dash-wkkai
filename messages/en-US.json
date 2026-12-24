@@ -10,7 +10,8 @@
     "close": "Close",
     "actions": "Actions",
     "saving": "Saving...",
-    "edit": "Edit"
+    "edit": "Edit",
+    "back": "Back"
   },
   "nav": {
     "dashboard": "Home",
@@ -47,11 +48,11 @@
     "totalCurrent": "Current Total",
     "noAssets": "No assets found in the last month.",
     "assetInstitution": "Asset/Institution",
-    "currentValue": "Current Value",
-    "monthVar": "MoM Change",
-    "monthAbsVar": "Abs Change",
-    "weightInCategory": "Categ. Weight",
-    "weightTotal": "Total Weight",
+    "currentValue": "Current value",
+    "monthVar": "Change %",
+    "monthAbsVar": "Change R$",
+    "weightInCategory": "Weight in class",
+    "weightTotal": "Weight in portfolio",
     "ofPortfolio": "{pct}% of portfolio",
     "evolutionChart": "Detailed Evolution",
     "filterByClassAsset": "Filter by class or institution",
@@ -356,7 +357,28 @@
       "moveDesc": "One entry by hand",
       "asset": "New asset",
       "assetDesc": "An investment not yet in the portfolio"
-    }
+    },
+    "csv": {
+      "unreadable": "Could not read the file.",
+      "closeTitle": "Close the month with screenshots",
+      "closeHint": "The app reads the bank screenshots and checks the totals.",
+      "dropWorth": "Net worth CSV or JSON",
+      "dropMoves": "Transactions CSV or JSON",
+      "colsWorth": "Columns: Date, Classification, Institution, ProductType, Asset, Value",
+      "colsMoves": "Columns: Date, Description, Category, Type, Value"
+    },
+    "fromReader": "{n} lines from the screenshot reader. Check and import.",
+    "savedMore": "Saved. You can add more.",
+    "rowsReady": "{n} lines ready to import.",
+    "fValue": "Amount (R$)",
+    "fDescription": "Description",
+    "fCategory": "Category",
+    "exInstitution": "E.g. Nubank",
+    "exClass": "E.g. Fixed income",
+    "exAsset": "E.g. Savings pot",
+    "exDescription": "E.g. groceries, salary",
+    "newValue": "New value",
+    "typeCategory": "Type the category"
   },
   "filters": {
     "thisWeek": "This Week",
@@ -397,7 +419,8 @@
     "tabCompare": "Compare",
     "tabList": "My list",
     "tabMethod": "Method",
-    "disclaimer": "Educational tool, not investment advice. Data is from the previous business day's close and may contain errors: check the company's filings before deciding."
+    "disclaimer": "Educational tool, not investment advice. Data is from the previous business day's close and may contain errors: check the company's filings before deciding.",
+    "failed": "The stocks page did not load."
   },
   "closing": {
     "title": "Close the month",
@@ -1035,5 +1058,47 @@
         "evitar": "Avoid"
       }
     }
+  },
+  "login": {
+    "invalid": "Wrong e-mail or password.",
+    "subtitle": "Open your finances",
+    "password": "Password",
+    "entering": "Signing in...",
+    "enter": "Sign in",
+    "footer": "Private access"
+  },
+  "ai": {
+    "title": "Read a PDF or spreadsheet",
+    "intro": "What is in the file?",
+    "typeWorth": "Net worth",
+    "typeWorthHint": "Investments and assets",
+    "typeMoves": "Transactions",
+    "typeMovesHint": "Statement or card bill",
+    "drop": "Drag the file here or",
+    "browse": "click to browse",
+    "change": "Click to change",
+    "formats": "PDF, CSV, XLS or TXT, up to 10 MB",
+    "processing": "Reading the file...",
+    "processingHint": "It may take a few seconds",
+    "process": "Read file",
+    "privacy": "The file is sent to be read by AI.",
+    "errUnknown": "Could not read the file.",
+    "errImport": "Could not import.",
+    "reviewTitle": "Check before importing",
+    "foundMoves": "{n} transactions read",
+    "foundAssets": "{n} assets read",
+    "colDate": "Date",
+    "colDescription": "Description",
+    "colClass": "Class",
+    "colCategory": "Category",
+    "colAsset": "Asset",
+    "colValue": "Amount",
+    "modeTitle": "How to import",
+    "append": "Add to what is there",
+    "appendHint": "Keeps the history and adds these lines.",
+    "overwrite": "Replace the period",
+    "overwriteHint": "Deletes what is in the period and saves these lines.",
+    "importing": "Importing...",
+    "confirm": "Import"
   }
 }

@@ -3,14 +3,15 @@
     "save": "Salvar",
     "add": "Adicionar",
     "cancel": "Cancelar",
-    "delete": "Deletar",
+    "delete": "Apagar",
     "ok": "OK",
     "confirm": "Confirmar",
     "understood": "Entendido",
     "close": "Fechar",
     "actions": "Ações",
     "saving": "Salvando...",
-    "edit": "Editar"
+    "edit": "Editar",
+    "back": "Voltar"
   },
   "nav": {
     "dashboard": "Início",
@@ -47,11 +48,11 @@
     "totalCurrent": "Total Atual",
     "noAssets": "Nenhum ativo encontrado no último mês.",
     "assetInstitution": "Ativo/Instituição",
-    "currentValue": "Valor Atual",
-    "monthVar": "Var. Mês",
-    "monthAbsVar": "Var. Abs",
-    "weightInCategory": "Peso Categ.",
-    "weightTotal": "Peso Total",
+    "currentValue": "Valor atual",
+    "monthVar": "Variação %",
+    "monthAbsVar": "Variação R$",
+    "weightInCategory": "Peso na classe",
+    "weightTotal": "Peso na carteira",
     "ofPortfolio": "{pct}% da carteira",
     "evolutionChart": "Evolução Detalhada",
     "filterByClassAsset": "Filtre por classe ou instituição",
@@ -356,7 +357,28 @@
       "moveDesc": "Um lançamento à mão",
       "asset": "Novo ativo",
       "assetDesc": "Um investimento que ainda não está na carteira"
-    }
+    },
+    "csv": {
+      "unreadable": "Não foi possível ler o arquivo.",
+      "closeTitle": "Fechar o mês com prints",
+      "closeHint": "O app lê os prints dos bancos e confere os totais.",
+      "dropWorth": "CSV ou JSON de patrimônio",
+      "dropMoves": "CSV ou JSON de lançamentos",
+      "colsWorth": "Colunas: Date, Classification, Institution, ProductType, Asset, Value",
+      "colsMoves": "Colunas: Date, Description, Category, Type, Value"
+    },
+    "fromReader": "{n} linhas do leitor de prints. Confira e importe.",
+    "savedMore": "Salvo. Pode adicionar mais.",
+    "rowsReady": "{n} linhas prontas para importar.",
+    "fValue": "Valor (R$)",
+    "fDescription": "Descrição",
+    "fCategory": "Categoria",
+    "exInstitution": "Ex.: Nubank",
+    "exClass": "Ex.: Renda Fixa",
+    "exAsset": "Ex.: Cofrinhos",
+    "exDescription": "Ex.: mercado, salário",
+    "newValue": "Novo valor",
+    "typeCategory": "Digite a categoria"
   },
   "filters": {
     "thisWeek": "Esta Semana",
@@ -397,7 +419,8 @@
     "tabCompare": "Comparar",
     "tabList": "Minha lista",
     "tabMethod": "Método",
-    "disclaimer": "Ferramenta educacional, não é recomendação de investimento. Os dados são do fechamento do dia útil anterior e podem conter erros: confira o balanço da empresa antes de decidir."
+    "disclaimer": "Ferramenta educacional, não é recomendação de investimento. Os dados são do fechamento do dia útil anterior e podem conter erros: confira o balanço da empresa antes de decidir.",
+    "failed": "A página de ações não carregou."
   },
   "closing": {
     "title": "Fechar o mês",
@@ -1035,5 +1058,47 @@
         "evitar": "Evitar"
       }
     }
+  },
+  "login": {
+    "invalid": "E-mail ou senha incorretos.",
+    "subtitle": "Acesse seu painel financeiro",
+    "password": "Senha",
+    "entering": "Entrando...",
+    "enter": "Entrar",
+    "footer": "Acesso restrito"
+  },
+  "ai": {
+    "title": "Ler PDF ou planilha",
+    "intro": "O que tem no arquivo?",
+    "typeWorth": "Patrimônio",
+    "typeWorthHint": "Posição de investimentos e bens",
+    "typeMoves": "Movimentação",
+    "typeMovesHint": "Extrato ou fatura de cartão",
+    "drop": "Arraste o arquivo aqui ou",
+    "browse": "clique para procurar",
+    "change": "Clique para trocar",
+    "formats": "PDF, CSV, XLS ou TXT, até 10 MB",
+    "processing": "Lendo o arquivo...",
+    "processingHint": "Pode levar alguns segundos",
+    "process": "Ler arquivo",
+    "privacy": "O arquivo é enviado para leitura por IA.",
+    "errUnknown": "Não deu para ler o arquivo.",
+    "errImport": "Não deu para importar.",
+    "reviewTitle": "Confira antes de importar",
+    "foundMoves": "{n} lançamentos lidos",
+    "foundAssets": "{n} ativos lidos",
+    "colDate": "Data",
+    "colDescription": "Descrição",
+    "colClass": "Classe",
+    "colCategory": "Categoria",
+    "colAsset": "Ativo",
+    "colValue": "Valor",
+    "modeTitle": "Como importar",
+    "append": "Somar ao que já existe",
+    "appendHint": "Mantém o histórico e adiciona estas linhas.",
+    "overwrite": "Substituir o período",
+    "overwriteHint": "Apaga o que há no período e grava estas linhas.",
+    "importing": "Importando...",
+    "confirm": "Importar"
   }
 }

@@ -361,46 +361,6 @@ export default function Portfolio() {
 
             <PortfolioExtras />
 
-            {sortedGrouped.length > 0 && totalWealth > 0 && (() => {
-                const composition = sortedGrouped.map(({ classification, classTotal }) => ({
-                    classification,
-                    pct: (classTotal / totalWealth) * 100,
-                    ...getAssetClassStyle(classification, isDark),
-                }));
-                const barOrder = [...composition].sort((a, b) => byAssetClassOrder(a.classification, b.classification));
-                return (
-                    <div className="min-w-0 rounded-xl bg-surface border border-border shadow-sm p-4 md:p-5 animate-in slide-in-from-bottom-3 fade-in duration-500">
-                        <div className="flex items-baseline justify-between gap-3 mb-3">
-                            <p className="text-sm font-bold text-foreground">{t("portfolio.composition")}</p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">{t("portfolio.nTypes", { count: composition.length })}</p>
-                        </div>
-                        <div className="flex h-3 w-full gap-[2px] overflow-hidden rounded-full" role="img" aria-label={t("portfolio.composition")}>
-                            {barOrder.map((c) => (
-                                <div
-                                    key={c.classification}
-                                    title={`${c.classification}: ${formatPct(c.pct)}%`}
-                                    className="h-full first:rounded-l-full last:rounded-r-full"
-                                    style={{ width: `${c.pct}%`, minWidth: 3, backgroundColor: c.color }}
-                                />
-                            ))}
-                        </div>
-                        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
-                            {composition.map((c) => (
-                                <a
-                                    key={c.classification}
-                                    href={`#class-${encodeURIComponent(c.classification)}`}
-                                    className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 hover:text-foreground transition-colors"
-                                >
-                                    <span className="material-symbols-outlined text-[16px]" style={{ color: c.color }}>{c.icon}</span>
-                                    <span className="font-medium">{c.classification}</span>
-                                    <span className="font-bold text-foreground tabular-nums">{formatPct(c.pct)}%</span>
-                                </a>
-                            ))}
-                        </div>
-                    </div>
-                );
-            })()}
-
             <div className="flex flex-col gap-4 md:gap-6 min-w-0 animate-in slide-in-from-bottom-4 fade-in duration-700">
                 {Object.keys(grouped).length === 0 ? (
                     <div className="text-center py-20 text-slate-500 border border-dashed border-border-light dark:border-border-dark rounded-xl">
@@ -587,7 +547,7 @@ export default function Portfolio() {
                                 <div className="hidden sm:block overflow-x-auto">
                                     <table className="w-full min-w-[700px] text-left border-collapse table-fixed">
                                         <thead>
-                                            <tr className="bg-surface text-[10px] sm:text-xs uppercase text-slate-500 font-bold tracking-wider">
+                                            <tr className="bg-surface text-[11px] sm:text-xs text-slate-500 font-semibold">
                                                 <th className="px-4 py-3 w-[20%] sm:w-[22%]">{t("portfolio.institution")}</th>
                                                 <th className="px-4 py-3 w-[18%] sm:w-[18%]">{t("portfolio.asset")}</th>
                                                 <th className="px-4 py-3 text-right w-[18%] sm:w-[15%]">{t("portfolio.currentValue")}</th>
@@ -914,7 +874,7 @@ export default function Portfolio() {
                             <div className="hidden sm:block overflow-x-auto">
                                 <table className="w-full min-w-[700px] text-left border-collapse table-fixed">
                                     <thead>
-                                        <tr className="bg-surface text-[10px] sm:text-xs uppercase text-slate-500 font-bold tracking-wider">
+                                        <tr className="bg-surface text-[11px] sm:text-xs text-slate-500 font-semibold">
                                             <th className="px-4 py-3 w-[25%] sm:w-[25%]">{t("portfolio.institution")}</th>
                                             <th className="px-4 py-3 text-right w-[15%] sm:w-[15%]">{t("portfolio.currentValue")}</th>
                                             <th className="px-4 py-3 text-right w-[15%] sm:w-[15%]">{t("portfolio.monthAbsVar")}</th>

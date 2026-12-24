@@ -170,7 +170,7 @@ export function DataReviewModal({ type, initialData, onClose, onImport, isImport
         try {
             await onImport(processedData, importMode);
         } catch (err: any) {
-            setError(err.message || "Erro ao importar dados");
+            setError(err.message || t("ai.errImport"));
         }
     };
 
@@ -183,9 +183,9 @@ export function DataReviewModal({ type, initialData, onClose, onImport, isImport
                         <div className="flex items-center gap-3">
                             <span className="material-symbols-outlined text-primary text-2xl">auto_awesome</span>
                             <div>
-                                <h2 className="text-xl font-bold text-slate-800 dark:text-white">Revisar Dados Processados</h2>
+                                <h2 className="text-xl font-bold text-slate-800 dark:text-white">{t("ai.reviewTitle")}</h2>
                                 <p className="text-sm text-slate-400 mt-0.5">
-                                    Identificamos {processedData.length} {isMovimentacao ? "transações" : "ativos"}. Verifique antes de importar.
+                                    {t(isMovimentacao ? "ai.foundMoves" : "ai.foundAssets", { n: processedData.length })}
                                 </p>
                             </div>
                         </div>
@@ -201,10 +201,10 @@ export function DataReviewModal({ type, initialData, onClose, onImport, isImport
                                 <table className="w-full text-left">
                                     <thead className="bg-white dark:bg-[#1e293b] sticky top-0 z-10 shadow-sm border-b border-primary/10">
                                         <tr className="text-[11px] font-bold text-primary uppercase tracking-widest">
-                                            <th className="px-4 py-3">Data</th>
-                                            <th className="px-4 py-3">{isMovimentacao ? "Descrição" : "Classificação"}</th>
-                                            <th className="px-4 py-3">{isMovimentacao ? "Categoria" : "Ativo"}</th>
-                                            <th className="px-4 py-3 text-left">Valor</th>
+                                            <th className="px-4 py-3">{t("ai.colDate")}</th>
+                                            <th className="px-4 py-3">{t(isMovimentacao ? "ai.colDescription" : "ai.colClass")}</th>
+                                            <th className="px-4 py-3">{t(isMovimentacao ? "ai.colCategory" : "ai.colAsset")}</th>
+                                            <th className="px-4 py-3 text-left">{t("ai.colValue")}</th>
                                             <th className="px-4 py-3 w-10"></th>
                                         </tr>
                                     </thead>
@@ -259,7 +259,7 @@ export function DataReviewModal({ type, initialData, onClose, onImport, isImport
                                                     <button
                                                         onClick={() => handleDeleteRow(row.id)}
                                                         className="text-slate-600 hover:text-red-400 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-all cursor-pointer p-1"
-                                                        title="Excluir"
+                                                        title={t("common.delete")} aria-label={t("common.delete")}
                                                     >
                                                         <span className="material-symbols-outlined text-[18px] block">delete</span>
                                                     </button>
@@ -277,7 +277,7 @@ export function DataReviewModal({ type, initialData, onClose, onImport, isImport
                         <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4">
                             <div className="flex items-center gap-2 mb-3">
                                 <span className="material-symbols-outlined text-slate-400 text-[18px]">settings</span>
-                                <h3 className="text-sm font-bold text-slate-800 dark:text-white">Configurações de Importação</h3>
+                                <h3 className="text-sm font-bold text-slate-800 dark:text-white">{t("ai.modeTitle")}</h3>
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <button
@@ -291,8 +291,8 @@ export function DataReviewModal({ type, initialData, onClose, onImport, isImport
                                         {importMode === "append" && <div className="w-2 h-2 rounded-full bg-primary" />}
                                     </div>
                                     <div className="text-left">
-                                        <p className="text-sm font-bold text-slate-800 dark:text-white">Anexar aos dados existentes</p>
-                                        <p className="text-xs text-slate-400 mt-0.5">Mantém o histórico atual e adiciona os novos registros.</p>
+                                        <p className="text-sm font-bold text-slate-800 dark:text-white">{t("ai.append")}</p>
+                                        <p className="text-xs text-slate-400 mt-0.5">{t("ai.appendHint")}</p>
                                     </div>
                                 </button>
                                 <button
@@ -306,8 +306,8 @@ export function DataReviewModal({ type, initialData, onClose, onImport, isImport
                                         {importMode === "overwrite" && <div className="w-2 h-2 rounded-full bg-primary" />}
                                     </div>
                                     <div className="text-left">
-                                        <p className="text-sm font-bold text-slate-800 dark:text-white">Substituir todos os dados</p>
-                                        <p className="text-xs text-slate-400 mt-0.5">Apaga os registros atuais do período e importa os novos.</p>
+                                        <p className="text-sm font-bold text-slate-800 dark:text-white">{t("ai.overwrite")}</p>
+                                        <p className="text-xs text-slate-400 mt-0.5">{t("ai.overwriteHint")}</p>
                                     </div>
                                 </button>
                             </div>
@@ -324,7 +324,7 @@ export function DataReviewModal({ type, initialData, onClose, onImport, isImport
                     <div className="p-6 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 dark:border-slate-800">
                         <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 min-w-0 flex-1">
                             <span className="material-symbols-outlined text-[14px] flex-shrink-0">lock</span>
-                            <span className="leading-tight">Seus dados são criptografados</span>
+                            <span className="leading-tight">{t("ai.privacy")}</span>
                         </div>
                         <div className="flex items-center gap-2 flex-shrink-0">
                             <button onClick={onClose} className="px-5 py-2.5 text-sm font-bold text-red-400/80 hover:text-red-400 dark:bg-red-500/5 hover:bg-red-500/10 transition-colors rounded-xl border border-red-500/10 hover:border-red-500/30 cursor-pointer">
@@ -335,7 +335,7 @@ export function DataReviewModal({ type, initialData, onClose, onImport, isImport
                                 disabled={isImporting || processedData.length === 0}
                                 className="px-6 py-2.5 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-lg shadow-primary/20 transition-all disabled:opacity-50 flex items-center gap-2 cursor-pointer"
                             >
-                                {isImporting ? "Importando..." : "Confirmar e Importar"}
+                                {isImporting ? t("ai.importing") : t("ai.confirm")}
                                 {!isImporting && <span className="material-symbols-outlined text-[18px]">check_circle</span>}
                             </button>
                         </div>

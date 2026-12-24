@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { useTranslation } from "@/lib/i18n";
 import { AssetEntry, MovementEntry } from "@/types/database";
 import { parsePortfolioCsv, parseMovementsCsv } from "./helpers";
 
@@ -19,6 +20,7 @@ type Props =
     };
 
 export default function CsvImportPanel(props: Props) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -43,7 +45,7 @@ export default function CsvImportPanel(props: Props) {
         props.onParsed(result.rows);
       }
     } catch {
-      props.onError("Não foi possível ler o arquivo.");
+      props.onError(t("entry.csv.unreadable"));
     }
   };
 
@@ -56,9 +58,9 @@ export default function CsvImportPanel(props: Props) {
         >
           <span className="material-symbols-outlined text-primary text-2xl">document_scanner</span>
           <span className="flex-1 min-w-0">
-            <span className="block text-sm font-bold text-foreground">Fechamento do mês com prints</span>
+            <span className="block text-sm font-bold text-foreground">{t("entry.csv.closeTitle")}</span>
             <span className="block text-xs text-slate-500">
-              Solte os prints dos bancos: o FinTrack lê, confere com os totais de cada tela e traz o mês pronto para cá.
+              {t("entry.csv.closeHint")}
             </span>
           </span>
           <span className="material-symbols-outlined text-slate-400">chevron_right</span>
@@ -86,13 +88,13 @@ export default function CsvImportPanel(props: Props) {
         <span className="material-symbols-outlined text-3xl text-primary mb-2 block">upload_file</span>
         <p className="text-sm font-bold text-foreground">
           {props.kind === "portfolio"
-            ? "CSV ou JSON do Financial Reader"
-            : "CSV ou JSON de movimentações"}
+            ? t("entry.csv.dropWorth")
+            : t("entry.csv.dropMoves")}
         </p>
         <p className="text-xs text-slate-500 mt-1">
           {props.kind === "portfolio"
-            ? "Colunas: Date, Classification, Institution, ProductType, Asset, Value"
-            : "Colunas: Date, Description, Category, Type, Value"}
+            ? t("entry.csv.colsWorth")
+            : t("entry.csv.colsMoves")}
         </p>
         {fileName && (
           <p className="text-xs font-medium text-primary mt-3 truncate">{fileName}</p>

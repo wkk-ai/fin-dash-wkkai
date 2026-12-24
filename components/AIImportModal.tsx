@@ -135,7 +135,7 @@ export default function AIImportModal({ onClose }: Props) {
             setProcessedData(rows);
             setStep("review");
         } catch (err: any) {
-            setError(err.message || "Erro desconhecido");
+            setError(err.message || t("ai.errUnknown"));
             setStep("upload");
         } finally {
             setLoading(false);
@@ -230,7 +230,7 @@ export default function AIImportModal({ onClose }: Props) {
             onClose();
         } catch (err: any) {
             console.error("Import error:", err);
-            setError(err.message || "Erro ao importar dados");
+            setError(err.message || t("ai.errImport"));
         } finally {
             setImporting(false);
         }
@@ -259,7 +259,7 @@ export default function AIImportModal({ onClose }: Props) {
                         <div className="p-6 flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <span className="material-symbols-outlined text-primary text-2xl">auto_awesome</span>
-                                <h2 className="text-xl font-bold text-slate-800 dark:text-white">Importar com IA</h2>
+                                <h2 className="text-xl font-bold text-slate-800 dark:text-white">{t("ai.title")}</h2>
                             </div>
                             <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full text-slate-400 transition-colors cursor-pointer">
                                 <span className="material-symbols-outlined">close</span>
@@ -269,7 +269,7 @@ export default function AIImportModal({ onClose }: Props) {
                         <div className="px-6 pb-6 space-y-5">
                             {/* Description */}
                             <p className="text-sm text-slate-400">
-                                Selecione o tipo de dados que deseja processar usando nossa inteligência artificial para organizar suas finanças automaticamente.
+                                {t("ai.intro")}
                             </p>
 
                             {/* Type Selection */}
@@ -285,8 +285,8 @@ export default function AIImportModal({ onClose }: Props) {
                                         <span className="material-symbols-outlined text-primary text-2xl">account_balance</span>
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-sm font-bold text-slate-800 dark:text-white">Patrimônio</p>
-                                        <p className="text-xs text-slate-400 mt-0.5">Importe seus bens, imóveis e investimentos consolidados para análise de carteira.</p>
+                                        <p className="text-sm font-bold text-slate-800 dark:text-white">{t("ai.typeWorth")}</p>
+                                        <p className="text-xs text-slate-400 mt-0.5">{t("ai.typeWorthHint")}</p>
                                     </div>
                                     <span className="material-symbols-outlined text-slate-400 dark:text-slate-500">chevron_right</span>
                                 </button>
@@ -302,8 +302,8 @@ export default function AIImportModal({ onClose }: Props) {
                                         <span className="material-symbols-outlined text-primary text-2xl">swap_horiz</span>
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-sm font-bold text-slate-800 dark:text-white">Movimentação</p>
-                                        <p className="text-xs text-slate-400 mt-0.5">Importe extratos bancários, faturas de cartão e histórico de transações diárias.</p>
+                                        <p className="text-sm font-bold text-slate-800 dark:text-white">{t("ai.typeMoves")}</p>
+                                        <p className="text-xs text-slate-400 mt-0.5">{t("ai.typeMovesHint")}</p>
                                     </div>
                                     <span className="material-symbols-outlined text-slate-400 dark:text-slate-500">chevron_right</span>
                                 </button>
@@ -339,16 +339,16 @@ export default function AIImportModal({ onClose }: Props) {
                                         <div className="text-center">
                                             <p className="text-sm font-bold text-primary">{file.name}</p>
                                             <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-                                                {(file.size / 1024).toFixed(1)} KB · Clique para trocar
+                                                {(file.size / 1024).toFixed(1)} KB · {t("ai.change")}
                                             </p>
                                         </div>
                                     ) : (
                                         <div className="text-center">
                                             <p className="text-sm text-slate-600 dark:text-slate-300">
-                                                Arraste e solte o arquivo aqui ou{" "}
-                                                <span className="text-primary font-bold">clique para procurar</span>
+                                                {t("ai.drop")}{" "}
+                                                <span className="text-primary font-bold">{t("ai.browse")}</span>
                                             </p>
-                                            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">PDF, CSV, XLS, TXT (MÁX. 10MB)</p>
+                                            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{t("ai.formats")}</p>
                                         </div>
                                     )}
                                 </div>
@@ -364,8 +364,8 @@ export default function AIImportModal({ onClose }: Props) {
                             {step === "processing" && (
                                 <div className="flex flex-col items-center gap-3 py-6">
                                     <div className="w-10 h-10 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
-                                    <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Processando com IA...</p>
-                                    <p className="text-xs text-slate-400 dark:text-slate-500">Analisando e extraindo dados do arquivo</p>
+                                    <p className="text-sm font-medium text-slate-600 dark:text-slate-300">{t("ai.processing")}</p>
+                                    <p className="text-xs text-slate-400 dark:text-slate-500">{t("ai.processingHint")}</p>
                                 </div>
                             )}
                         </div>
@@ -374,20 +374,20 @@ export default function AIImportModal({ onClose }: Props) {
                         <div className="px-6 py-4 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 dark:border-slate-800">
                             <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 min-w-0 flex-1">
                                 <span className="material-symbols-outlined text-[14px] flex-shrink-0">lock</span>
-                                <span className="leading-tight">Seus dados são criptografados</span>
+                                <span className="leading-tight">{t("ai.privacy")}</span>
                             </div>
                             {step !== "processing" && (
                                 <div className="flex items-center gap-3 flex-shrink-0">
                                     <div className="flex items-center gap-2">
                                         <button onClick={onClose} className="px-5 py-2.5 text-sm font-bold text-red-400/80 hover:text-red-400 dark:bg-red-500/5 hover:bg-red-500/10 transition-colors rounded-xl border border-red-500/10 hover:border-red-500/30 cursor-pointer">
-                                            Cancelar
+                                            {t("common.cancel")}
                                         </button>
                                         {importType && (
                                             <button
                                                 onClick={() => setImportType(null)}
                                                 className="px-5 py-2.5 text-sm font-bold text-slate-200 hover:text-white transition-colors rounded-xl border border-slate-700 hover:border-slate-600 cursor-pointer"
                                             >
-                                                Voltar
+                                                {t("common.back")}
                                             </button>
                                         )}
                                     </div>
@@ -398,7 +398,7 @@ export default function AIImportModal({ onClose }: Props) {
                                             className="px-6 py-2.5 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-lg shadow-primary/20 transition-all disabled:opacity-50 flex items-center gap-2 cursor-pointer"
                                         >
                                             <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
-                                            Processar
+                                            {t("ai.process")}
                                         </button>
                                     )}
                                 </div>

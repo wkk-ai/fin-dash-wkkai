@@ -226,7 +226,7 @@ export default function FlowPage() {
             {/* Where the money went */}
             <Card title={t("flow.where.title")} subtitle={t("flow.where.subtitle")}>
                 <div className="flex flex-col gap-4">
-                    {s.byCategory.map((x, i) => {
+                    {s.byCategory.map((x) => {
                         const budget = view.budgetMap[x.category] || 0;
                         const over = budget > 0 && x.value > budget;
                         const merchants = Object.entries(
@@ -238,7 +238,7 @@ export default function FlowPage() {
                                 <button type="button" onClick={() => setOpenCat(openCat === x.category ? null : x.category)} className="w-full text-left group">
                                     <div className="flex items-center justify-between text-sm mb-1.5 gap-3">
                                         <span className="font-medium text-foreground flex items-center gap-1.5 min-w-0 flex-1">
-                                            <span className="size-2 rounded-full shrink-0" style={{ background: c.categorical[i % c.categorical.length] }} />
+                                            
                                             <span className="truncate">{x.category}</span>
                                             <span className="material-symbols-outlined text-[16px] text-slate-400 opacity-0 group-hover:opacity-100">{openCat === x.category ? "expand_less" : "expand_more"}</span>
                                         </span>
@@ -248,7 +248,7 @@ export default function FlowPage() {
                                         </span>
                                     </div>
                                     <div className="relative h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-visible">
-                                        <div className="h-full rounded-full" style={{ width: `${(x.value / maxCat) * 100}%`, background: over ? c.over : c.categorical[i % c.categorical.length] }} />
+                                        <div className="h-full rounded-full" style={{ width: `${(x.value / maxCat) * 100}%`, background: over ? c.over : c.invest }} />
                                         {budget > 0 && <div className="absolute -top-1 h-[18px] w-0.5 bg-foreground/60" style={{ left: `${(budget / maxCat) * 100}%` }} title={t("flow.where.budget")} />}
                                     </div>
                                 </button>

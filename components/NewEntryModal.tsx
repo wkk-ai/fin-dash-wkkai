@@ -205,7 +205,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
         const result = parsePortfolioCsv(initialCsv);
         if (result.ok) {
           setCsvAssets(result.rows);
-          setSuccessHint(`${result.rows.length} linha(s) vindas do leitor de prints. Confira e importe.`);
+          setSuccessHint(t("entry.fromReader", { n: result.rows.length }));
         } else {
           setError(result.error);
         }
@@ -491,7 +491,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
         window.dispatchEvent(new CustomEvent("asset-added-success"));
         window.dispatchEvent(new CustomEvent("asset-added", { detail: row }));
         if (andAnother) {
-          setSuccessHint("Salvo. Pode adicionar outro.");
+          setSuccessHint(t("entry.savedMore"));
           resetAfterSave(true);
         } else {
           resetAfterSave(false);
@@ -631,7 +631,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
       window.dispatchEvent(new CustomEvent("movement-added-success"));
       window.dispatchEvent(new CustomEvent("movement-added"));
       if (andAnother) {
-        setSuccessHint("Salvo. Pode adicionar outra.");
+        setSuccessHint(t("entry.savedMore"));
         resetAfterSave(true);
       } else {
         resetAfterSave(false);
@@ -723,7 +723,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                     setError(null);
                   }}
                   className="p-2 -ml-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400"
-                  aria-label="Voltar"
+                  aria-label={t("common.back")}
                 >
                   <span className="material-symbols-outlined block">arrow_back</span>
                 </button>
@@ -734,7 +734,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
               type="button"
               onClick={onClose}
               className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full text-slate-400"
-              aria-label="Fechar"
+              aria-label={t("common.close")}
             >
               <span className="material-symbols-outlined block">close</span>
             </button>
@@ -875,7 +875,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                 {portfolioMode === "single" && (
                   <div className="space-y-4">
                     <div className="space-y-1.5">
-                      <label className={labelClass}>Valor (R$)</label>
+                      <label className={labelClass}>{t("entry.fValue")}</label>
                       <FormattedNumberInput
                         value={singleAsset.Value}
                         onChange={(n) => setSingleAsset((p) => ({ ...p, Value: n }))}
@@ -908,7 +908,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                               };
                             })
                           }
-                          placeholder="Ex: Nubank"
+                          placeholder={t("entry.exInstitution")}
                           className={fieldClass}
                         />
                       </div>
@@ -920,7 +920,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                           onChange={(val) =>
                             setSingleAsset((p) => ({ ...p, Classification: val }))
                           }
-                          placeholder="Ex: Renda Fixa"
+                          placeholder={t("entry.exClass")}
                           className={fieldClass}
                         />
                       </div>
@@ -963,7 +963,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                             Classification: guessClass || p.Classification,
                           }));
                         }}
-                        placeholder="Ex: Cofrinhos"
+                        placeholder={t("entry.exAsset")}
                         className={fieldClass}
                       />
                     </div>
@@ -1130,7 +1130,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                               rows.map((r) => (r.id === row.id ? { ...r, Value: n } : r))
                             )
                           }
-                          placeholder="Novo valor"
+                          placeholder={t("entry.newValue")}
                           className={`${fieldClass} font-semibold`}
                           showSpinner={false}
                         />
@@ -1158,7 +1158,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                       onParsed={(rows) => {
                         setError(null);
                         setCsvAssets(rows);
-                        setSuccessHint(`${rows.length} linha(s) pronta(s) para importar.`);
+                        setSuccessHint(t("entry.rowsReady", { n: rows.length }));
                       }}
                     />
                     {csvAssets.length > 0 && (
@@ -1254,7 +1254,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                 {movementMode === "single" && (
                   <div className="space-y-4">
                     <div className="space-y-1.5">
-                      <label className={labelClass}>Valor (R$)</label>
+                      <label className={labelClass}>{t("entry.fValue")}</label>
                       <FormattedNumberInput
                         value={singleMovement.Value}
                         onChange={(n) => setSingleMovement((p) => ({ ...p, Value: n }))}
@@ -1264,19 +1264,19 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className={labelClass}>Descrição</label>
+                      <label className={labelClass}>{t("entry.fDescription")}</label>
                       <input
                         type="text"
                         value={singleMovement.Description}
                         onChange={(e) =>
                           setSingleMovement((p) => ({ ...p, Description: e.target.value }))
                         }
-                        placeholder="Ex: Mercado, salário..."
+                        placeholder={t("entry.exDescription")}
                         className={fieldClass}
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className={labelClass}>Categoria</label>
+                      <label className={labelClass}>{t("entry.fCategory")}</label>
                       <div className="flex flex-wrap gap-2">
                         {categories.map((cat) => (
                           <button
@@ -1300,7 +1300,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                           onChange={(val) =>
                             setSingleMovement((p) => ({ ...p, Category: val }))
                           }
-                          placeholder="Digite a categoria"
+                          placeholder={t("entry.typeCategory")}
                           className={fieldClass}
                         />
                       )}
@@ -1323,7 +1323,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                                 rows.map((r) => (r.id === row.id ? { ...r, Value: n } : r))
                               )
                             }
-                            placeholder="Valor"
+                            placeholder={t("ai.colValue")}
                             className={`${fieldClass} font-semibold`}
                             showSpinner={false}
                           />
@@ -1349,7 +1349,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                               )
                             )
                           }
-                          placeholder="Descrição"
+                          placeholder={t("entry.fDescription")}
                           className={fieldClass}
                         />
                         <CustomCombobox
@@ -1360,7 +1360,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                               rows.map((r) => (r.id === row.id ? { ...r, Category: val } : r))
                             )
                           }
-                          placeholder="Categoria"
+                          placeholder={t("entry.fCategory")}
                           className={fieldClass}
                         />
                       </div>
@@ -1385,7 +1385,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                       onParsed={(rows) => {
                         setError(null);
                         setCsvMovements(rows);
-                        setSuccessHint(`${rows.length} linha(s) pronta(s) para importar.`);
+                        setSuccessHint(t("entry.rowsReady", { n: rows.length }));
                       }}
                     />
                     {csvMovements.length > 0 && (

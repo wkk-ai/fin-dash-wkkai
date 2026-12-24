@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n";
 import "./stocks.css";
 
@@ -28,6 +28,8 @@ type StocksWindow = Window & { __STOCKS_BASE?: string; StocksApp?: { start: (el:
 export default function StocksPage() {
     const { t } = useTranslation();
     const ref = useRef<HTMLDivElement>(null);
+    const [failed, setFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
         const w = window as StocksWindow;
@@ -44,12 +46,13 @@ export default function StocksPage() {
         if (w.StocksApp) start();
         else {
             const s = document.createElement("script");
-            s.src = `${BASE}app.js?v=${process.env.NEXT_PUBLIC_BUILD ?? ""}`;
+            s.src = `${BASE}app.js?v=${process.env.NEXT_PUBLIC_BUILD ?? ""}${attempt ? `&r=${attempt}` : ""}`;
             s.onload = start;
+            s.onerror = () => setFailed(true);
             document.body.appendChild(s);
         }
         return () => window.removeEventListener("hashchange", keepRouterState);
-    }, []);
+    }, [attempt]);
 
     return (
         <div className="stocks flex flex-col">
@@ -81,6 +84,12 @@ export default function StocksPage() {
                 </nav>
             </div>
 
+            {failed && (
+                <div className="mt-8 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm font-semibold text-foreground">{t("stocks.failed")}</p>
+                    <button type="button" onClick={() => { setFailed(false); setAttempt((a) => a + 1); }} className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white cursor-pointer">{t("closing.retry")}</button>
+                </div>
+            )}
             <div id="stocks-app" ref={ref} className="mt-8 min-h-[50vh]" />
 
             <p className="mt-10 text-xs text-slate-500 dark:text-slate-400 max-w-3xl">

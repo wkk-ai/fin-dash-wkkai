@@ -30,6 +30,12 @@
    Do instead: one "+" with three choices (close the month, expense or income, new asset). New ways to bring data go inside "Fechar o mês", not into the header.
 14. **[2026-12-24] The phone bar had no Plan and the menu had seven tabs.**
    Do instead: five places (Início, Carteira, Fluxo, Plano, Ações); the phone bar shows the first four; everything that is a setting lives in the account menu.
+15. **[2026-12-24] Text typed straight into components stayed Portuguese in English and Spanish.**
+   Do instead: every on-screen text, placeholder and aria-label goes through `t()`; before pushing, run the key check (every `t("…")` key exists in the three message files).
+16. **[2026-12-24] Screens claimed more than they do** ("your data is encrypted" on a file sent to an AI service).
+   Do instead: say what really happens to the data, in one short line.
+17. **[2026-12-24] Colours cycled through categories and repeated**, so colour meant nothing.
+   Do instead: one colour for a list of labelled bars; red only for over budget.
 
 ## Data safety (added 2026-12-05)
 

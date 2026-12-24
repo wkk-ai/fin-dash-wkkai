@@ -5,6 +5,7 @@ import { useTranslation } from "@/lib/i18n";
 import { Flow, Kind, KINDS, KIND_CATEGORY, merchantKey, merchantOf } from "@/lib/cashflow";
 import { deleteMovement, saveRule, updateMovement } from "@/lib/supabase-data";
 import { KIND_ICON, prettyName } from "./ui";
+import { ConfirmModal } from "@/components/ConfirmModal";
 
 /**
  * The month's lines. Each change is saved on its own line (by id) — nothing else in the history is touched.
@@ -48,8 +49,9 @@ export default function FlowTable({ flows, categories, onChanged }: {
         }
     };
 
+    const [asking, setAsking] = useState<Flow | null>(null);
     const remove = async (f: Flow) => {
-        if (!f.id || !confirm(t("flow.table.confirmDelete"))) return;
+        if (!f.id) return;
         setBusy(f.id);
         try {
             await deleteMovement(f.id);
@@ -130,7 +132,7 @@ export default function FlowTable({ flows, categories, onChanged }: {
                             <span className={`text-sm font-bold tabular-nums ${f.value >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-foreground"}`}>
                                 {f.value >= 0 ? "+" : ""}{formatCurrency(f.value)}
                             </span>
-                            <button type="button" onClick={() => remove(f)} disabled={!f.id || busy === f.id} className="p-1 rounded text-slate-400 hover:text-red-500" aria-label={t("flow.table.delete")}>
+                            <button type="button" onClick={() => setAsking(f)} disabled={!f.id || busy === f.id} className="p-1 rounded text-slate-400 hover:text-red-500" aria-label={t("flow.table.delete")}>
                                 <span className="material-symbols-outlined text-[18px]">delete</span>
                             </button>
                         </div>
@@ -138,6 +140,15 @@ export default function FlowTable({ flows, categories, onChanged }: {
                 ))}
                 {rows.length === 0 && <p className="py-8 text-center text-sm text-slate-500">{t("flow.table.empty")}</p>}
             </div>
+            <ConfirmModal
+                isOpen={!!asking}
+                title={t("flow.table.confirmDelete")}
+                message={asking ? prettyName(merchantOf(asking.counterparty || asking.description) || asking.description) : ""}
+                confirmLabel={t("common.delete")}
+                variant="danger"
+                onCancel={() => setAsking(null)}
+                onConfirm={() => { const f = asking; setAsking(null); if (f) void remove(f); }}
+            />
         </div>
     );
 }

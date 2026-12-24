@@ -1,9 +1,11 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 export default function LoginPage() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -18,7 +20,7 @@ export default function LoginPage() {
 
     if (error) {
       setError(error.message === "Invalid login credentials"
-        ? "Credenciais inválidas. Verifique email e senha."
+        ? t("login.invalid")
         : error.message);
     }
     setLoading(false);
@@ -35,7 +37,7 @@ export default function LoginPage() {
             </div>
             <h1 className="text-2xl font-bold text-white tracking-tight">FinTrack</h1>
           </div>
-          <p className="text-slate-400 text-sm mt-1">Acesse seu painel financeiro</p>
+          <p className="text-slate-400 text-sm mt-1">{t("login.subtitle")}</p>
         </div>
 
         {/* Login Card */}
@@ -59,7 +61,7 @@ export default function LoginPage() {
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="password" className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                Senha
+                {t("login.password")}
               </label>
               <input
                 id="password"
@@ -88,17 +90,17 @@ export default function LoginPage() {
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
                   <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
-                  Entrando...
+                  {t("login.entering")}
                 </span>
               ) : (
-                "Entrar"
+                t("login.enter")
               )}
             </button>
           </form>
         </div>
 
         <p className="text-center text-slate-600 text-xs mt-6">
-          Acesso restrito • Dados protegidos com criptografia
+          {t("login.footer")}
         </p>
       </div>
     </div>
