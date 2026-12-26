@@ -18,7 +18,7 @@ const TABS: { tab: string; href: string; icon: string; labelKey: string }[] = [
     { tab: "metodo", href: "#/metodo", icon: "menu_book", labelKey: "stocks.tabMethod" },
 ];
 
-type StocksWindow = Window & { __STOCKS_BASE?: string; StocksApp?: { start: (el: HTMLElement) => void } };
+type StocksWindow = Window & { __STOCKS_BASE?: string; StocksApp?: { start: (el: HTMLElement, lang: string) => void; setLang: (lang: string) => void } };
 
 /**
  * Ações: the stock screener. Its screens are drawn by the bundle in public/stocks/app.js
@@ -26,15 +26,21 @@ type StocksWindow = Window & { __STOCKS_BASE?: string; StocksApp?: { start: (el:
  * dashboard's shell: title, section tabs, market switch.
  */
 export default function StocksPage() {
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
     const ref = useRef<HTMLDivElement>(null);
+    // The screener is drawn outside React: it reads the language when it starts and is told when it changes.
+    const lang = useRef(locale);
+    useEffect(() => {
+        lang.current = locale;
+        (window as StocksWindow).StocksApp?.setLang(locale);
+    }, [locale]);
     const [failed, setFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
         const w = window as StocksWindow;
         w.__STOCKS_BASE = BASE;
-        const start = () => { if (ref.current && w.StocksApp) w.StocksApp.start(ref.current); };
+        const start = () => { if (ref.current && w.StocksApp) w.StocksApp.start(ref.current, lang.current); };
         // The screener moves between its screens with #hash links. Those history entries are created by the
         // browser, not by Next, so they carry no router state and the Back button from another page would not
         // return here. Copy this page's router state onto each of them.
@@ -73,7 +79,8 @@ export default function StocksPage() {
                 </div>
             </div>
 
-            <div className="overflow-x-auto -mx-1 px-1 mt-6 [scrollbar-width:none]">
+            {/* Stays under the top bar while the page scrolls, so changing tab never moves the tabs away from the cursor. */}
+            <div id="stk-navwrap" className="sticky top-[65px] lg:top-[73px] z-30 bg-background overflow-x-auto -mx-1 px-1 pt-2 mt-4 [scrollbar-width:none]">
                 <nav id="stk-nav" aria-label={t("stocks.title")} className="flex gap-1 min-w-max border-b border-border">
                     {TABS.map((tab) => (
                         <a key={tab.tab} href={tab.href} data-tab={tab.tab}>
@@ -90,7 +97,7 @@ export default function StocksPage() {
                     <button type="button" onClick={() => { setFailed(false); setAttempt((a) => a + 1); }} className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white cursor-pointer">{t("closing.retry")}</button>
                 </div>
             )}
-            <div id="stocks-app" ref={ref} className="mt-8 min-h-[50vh]" />
+            <div id="stocks-app" ref={ref} className="mt-8 min-h-[calc(100vh-170px)]" />
 
             <p className="mt-10 text-xs text-slate-500 dark:text-slate-400 max-w-3xl">
                 {t("stocks.disclaimer")} <span id="stk-stamp" />

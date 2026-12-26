@@ -62,7 +62,7 @@ function scatter(list, w, opts) {
     if (ly < pt + 26 || placed.some((b) => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3]))) continue;
     placed.push(box); g += `<text class="lbl" x="${left}" y="${ly}">${esc(p.s.ticker)}</text>`;
   }
-  return `<svg class="chart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Gráfico de bolhas: ${esc(mx.l)} por ${esc(my.l)}">${g}</svg>`;
+  return `<svg class="chart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${T("Gráfico de bolhas: {0} por {1}", [esc(mx.l), esc(my.l)])}">${g}</svg>`;
 }
 
 /** Squarified treemap: sectors sized by total market cap, each stock a cell coloured by verdict. */
@@ -82,7 +82,7 @@ function squarify(items, x0, y0, w, h) {
 }
 function treemap(list, w) {
   const h = Math.round(Math.min(620, Math.max(380, w * 0.6)));
-  const groups = {}; for (const s of list) if (isNum(s.market_cap) && s.market_cap > 0) (groups[(S.market === "ALL" ? s.market + " " : "") + s.sector] ||= []).push(s);
+  const groups = {}; for (const s of list) if (isNum(s.market_cap) && s.market_cap > 0) (groups[(S.market === "ALL" ? s.market + " " : "") + sn(s.sector)] ||= []).push(s);
   const secs = squarify(Object.entries(groups).map(([k, arr]) => ({ k, arr, v: arr.reduce((a, s) => a + s.market_cap, 0) })), 0, 0, w, h);
   let g = "";
   for (const sec of secs) {
@@ -94,7 +94,7 @@ function treemap(list, w) {
     }
     if (head) g += `<text x="${sec.x + 3}" y="${sec.y + 12}" style="fill:var(--ink2);font-size:11.5px">${esc(sec.k.length * 6.4 > sec.w ? sec.k.slice(0, Math.max(3, Math.floor(sec.w / 6.4) - 1)) + "…" : sec.k)}</text>`;
   }
-  return `<svg class="chart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Mapa do mercado por setor">${g}</svg>`;
+  return `<svg class="chart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${T("Mapa do mercado por setor")}">${g}</svg>`;
 }
 
 /** Histogram of a metric with an optional reference line (e.g. the risk-free rate). Bars at or above the line are highlighted. */
@@ -107,13 +107,13 @@ function histogram(list, w, key, o) {
   let g = "";
   bins.forEach((c, i) => {
     const a = o.lo + i * o.step, bh = (c / mx) * (h - pt - pb), good = isNum(o.ref) && a + o.step / 2 >= o.ref;
-    g += `<g class="hz" data-tip="<b>${m.f(a)} a ${m.f(a + o.step)}</b><br>${c} ${c === 1 ? "ação" : "ações"}"><rect x="${pl + i * bw}" y="${pt}" width="${bw}" height="${h - pt - pb}" fill="transparent"/><rect class="b" x="${pl + i * bw + 1}" y="${h - pb - bh}" width="${Math.max(1, bw - 2)}" height="${bh}" rx="2" fill="${good ? "var(--v-oportunidade)" : "var(--v-neutra)"}"/></g>`;
+    g += `<g class="hz" data-tip="<b>${m.f(a)} a ${m.f(a + o.step)}</b><br>${c} ${c === 1 ? T("ação") : T("ações")}"><rect x="${pl + i * bw}" y="${pt}" width="${bw}" height="${h - pt - pb}" fill="transparent"/><rect class="b" x="${pl + i * bw + 1}" y="${h - pb - bh}" width="${Math.max(1, bw - 2)}" height="${bh}" rx="2" fill="${good ? "var(--v-oportunidade)" : "var(--v-neutra)"}"/></g>`;
   });
   g += `<line x1="${pl}" x2="${w - pr}" y1="${h - pb}" y2="${h - pb}" stroke="var(--axis)"/>`;
   for (const t of niceTicks(o.lo, o.hi, w < 520 ? 4 : 7)) g += `<text x="${X(t)}" y="${h - pb + 16}" text-anchor="middle">${m.f(t)}</text>`;
   if (isNum(o.ref) && o.ref > o.lo && o.ref < o.hi) { const rx = X(o.ref), right = rx < w * 0.7; g += `<line x1="${rx}" x2="${rx}" y1="${pt - 8}" y2="${h - pb}" stroke="var(--ink)" stroke-width="1.5"/><text class="ql" x="${rx + (right ? 6 : -6)}" y="${pt - 12}" text-anchor="${right ? "start" : "end"}" style="fill:var(--ink)">${esc(o.refLabel)}</text>`; }
   if (isNum(o.mark)) { const mx2 = X(Math.max(o.lo, Math.min(o.hi, o.mark))); g += `<line x1="${mx2}" x2="${mx2}" y1="${pt}" y2="${h - pb}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 3"/><circle cx="${mx2}" cy="${pt}" r="5" fill="var(--ink)"/><text class="ql" x="${mx2 + (mx2 < w * 0.7 ? 9 : -9)}" y="${pt + 4}" text-anchor="${mx2 < w * 0.7 ? "start" : "end"}" style="fill:var(--ink)">${esc(o.markLabel || "")}</text>`; }
-  return `<svg class="chart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Distribuição de ${esc(m.l)}">${g}</svg>`;
+  return `<svg class="chart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${T("Distribuição de {0}", [esc(m.l)])}">${g}</svg>`;
 }
 
 /** One row per sector, one dot per stock along the score axis; the tick is the sector median. */
@@ -123,7 +123,7 @@ function strips(rows, w) {
   let g = "";
   for (const t of [0, 25, 50, 75, 100]) g += `<line x1="${X(t)}" x2="${X(t)}" y1="${pt - 6}" y2="${h}" stroke="var(--line)"/><text x="${X(t)}" y="${pt - 12}" text-anchor="middle">${t}</text>`;
   rows.forEach((r, i) => {
-    const y = pt + i * rh + rh / 2, name = r.sector.length * 6.6 > lab - 10 ? r.sector.slice(0, Math.floor((lab - 10) / 6.6) - 1) + "…" : r.sector;
+    const y = pt + i * rh + rh / 2, full = sn(r.sector), name = full.length * 6.6 > lab - 10 ? full.slice(0, Math.floor((lab - 10) / 6.6) - 1) + "…" : full;
     g += `<g class="hz" data-sector="${esc(r.sector)}" data-smkt="${r.mkt}"><rect x="0" y="${y - rh / 2}" width="${lab - 6}" height="${rh}" fill="transparent"/><text x="0" y="${y + 4}" style="fill:var(--ink);font-size:13px">${esc(name)}</text></g>`;
     g += `<line x1="${X(0)}" x2="${X(100)}" y1="${y}" y2="${y}" stroke="var(--line)"/>`;
     r.arr.slice().sort((a, b) => (a.verdict === "oportunidade") - (b.verdict === "oportunidade")).forEach((s) => {
@@ -132,9 +132,9 @@ function strips(rows, w) {
       g += `<circle class="pt" data-st="${esc(s.ticker)}" data-t="${esc(s.ticker)}" cx="${X(s.final_score || 0).toFixed(1)}" cy="${(y + ((hsh % 11) - 5) * 1.5).toFixed(1)}" r="${op ? 5 : 4}" fill="${vcolor(s.verdict)}" fill-opacity="${op ? 0.95 : 0.5}"/>`;
     });
     if (isNum(r.med)) g += `<line x1="${X(r.med)}" x2="${X(r.med)}" y1="${y - 10}" y2="${y + 10}" stroke="var(--ink)" stroke-width="2"/>`;
-    g += `<text x="${w - 2}" y="${y + 4}" text-anchor="end" style="fill:${r.ops ? "var(--ink)" : "var(--muted)"};font-weight:${r.ops ? 600 : 400}">${r.ops} de ${r.arr.length}</text>`;
+    g += `<text x="${w - 2}" y="${y + 4}" text-anchor="end" style="fill:${r.ops ? "var(--ink)" : "var(--muted)"};font-weight:${r.ops ? 600 : 400}">${T("{0} de {1}", [r.ops, r.arr.length])}</text>`;
   });
-  return `<svg class="chart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Score das ações por setor">${g}</svg>`;
+  return `<svg class="chart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${T("Score das ações por setor")}">${g}</svg>`;
 }
 
 /** Five-axis profile against the sector (50 = sector median). */
@@ -151,7 +151,7 @@ function radar(dims, w) {
   const pts = DIMS.map(([k], i) => P(i, dims && isNum(dims[k]) ? dims[k] : 0));
   g += `<polygon points="${pts.map((q) => q.map((z) => z.toFixed(1)).join(",")).join(" ")}" fill="var(--ink)" fill-opacity=".1" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
   DIMS.forEach(([k], i) => { if (dims && isNum(dims[k])) g += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="3.5" fill="var(--ink)" stroke="var(--page)" stroke-width="2"/>`; });
-  return `<svg class="chart" style="max-width:${size}px;margin:0 auto" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="Perfil da ação contra o setor">${g}</svg>`;
+  return `<svg class="chart" style="max-width:${size}px;margin:0 auto" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${T("Perfil da ação contra o setor")}">${g}</svg>`;
 }
 
 function spark(vals, w = 64, h = 22) {
@@ -175,12 +175,12 @@ function ruler(marks, w, cur) {
     g += m.strong ? `<circle cx="${px}" cy="${y}" r="7" fill="var(--ink)" stroke="var(--page)" stroke-width="2"/>` : `<line x1="${px}" x2="${px}" y1="${y - 7}" y2="${y + 7}" stroke="var(--ink2)" stroke-width="2"/>`;
     g += `<text x="${px}" y="${ty}" text-anchor="${anchor}" style="fill:${m.strong ? "var(--ink)" : "var(--ink2)"};font-weight:${m.strong ? 600 : 400};font-size:12px">${esc(m.label)}</text><text x="${px}" y="${ty + 14}" text-anchor="${anchor}" style="font-variant-numeric:tabular-nums">${money(m.v, cur)}</text>`;
   });
-  return `<svg class="chart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Preço contra referências">${g}</svg>`;
+  return `<svg class="chart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${T("Preço contra referências")}">${g}</svg>`;
 }
 
 /** Small bar chart of one yearly series. rows: [[year, value]] */
 function miniBars(rows, w, fmt) {
-  const pts = rows.filter((r) => isNum(r[1])); if (pts.length < 2) return `<p class="note">Sem histórico.</p>`;
+  const pts = rows.filter((r) => isNum(r[1])); if (pts.length < 2) return `<p class="note">${T("Sem histórico.")}</p>`;
   const h = 110, pb = 16, pt = 4, n = pts.length, bw = w / n, vals = pts.map((r) => r[1]);
   const mx = Math.max(...vals, 0), mn = Math.min(...vals, 0), sp = mx - mn || 1, y0 = pt + (mx / sp) * (h - pt - pb);
   let g = `<line x1="0" x2="${w}" y1="${y0}" y2="${y0}" stroke="var(--axis)"/>`;
@@ -197,7 +197,7 @@ const PRICE_RANGES = [["1M", 21, "d"], ["6M", 126, "d"], ["1A", 252, "d"], ["3A"
 async function priceCard(s) {
   const box = document.getElementById("pricebox"); if (!box) return;
   const data = await getPrices(s.ticker); if (!document.body.contains(box)) return;
-  if (!data || (!(data.d || []).length && !(data.w || []).length)) { box.innerHTML = `<p class="note">Histórico de preço ainda não coletado para esta ação.</p>`; return; }
+  if (!data || (!(data.d || []).length && !(data.w || []).length)) { box.innerHTML = `<p class="note">${T("Histórico de preço ainda não coletado para esta ação.")}</p>`; return; }
   const draw = (key) => {
     const [label, nPts, kind] = PRICE_RANGES.find((r) => r[0] === key) || PRICE_RANGES[2];
     const full = data[kind] || [], pts = full.slice(-nPts), win = kind === "d" ? 200 : 40;
@@ -210,25 +210,25 @@ async function priceCard(s) {
   draw(store.get("prange", "1A")); mounts.push(() => draw(store.get("prange", "1A")));
 }
 function priceSvg(pts, ma, w, win, kind) {
-  if (pts.length < 2) return `<p class="note">Poucos dados para este período.</p>`;
+  if (pts.length < 2) return `<p class="note">${T("Poucos dados para este período.")}</p>`;
   const h = Math.round(Math.min(320, Math.max(220, w * 0.34))), pl = 0, pr = 54, pt = 10, pb = 22;
   const vals = pts.map((p) => p[1]).concat(ma.filter(isNum)); let lo = Math.min(...vals), hi = Math.max(...vals);
   const padv = (hi - lo) * 0.06 || hi * 0.05 || 1; lo -= padv; hi += padv;
   const X = (i) => pl + (i / (pts.length - 1)) * (w - pl - pr), Y = (v) => pt + ((hi - v) / (hi - lo)) * (h - pt - pb);
   const line = pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
   let maPath = ""; ma.forEach((v, i) => { if (isNum(v)) maPath += `${maPath ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; });
-  const first = pts[0][1], last = pts[pts.length - 1][1], chg = last / first - 1, lastMa = [...ma].reverse().find(isNum), unit = kind === "d" ? "dias" : "semanas";
+  const first = pts[0][1], last = pts[pts.length - 1][1], chg = last / first - 1, lastMa = [...ma].reverse().find(isNum), unit = kind === "d" ? T("dias") : T("semanas");
   const yl = niceTicks(lo, hi, 4).map((v) => `<line x1="${pl}" x2="${w - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${w - pr + 8}" y="${Y(v) + 4}">${NF[2].format(v)}</text>`).join("");
   const dl = [0, Math.floor((pts.length - 1) / 2), pts.length - 1].map((i) => `<text x="${X(i)}" y="${h - 5}" text-anchor="${i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle"}">${fmtDate(pts[i][0])}</text>`).join("");
-  const trend = isNum(lastMa) ? `. Preço ${last >= lastMa ? "acima" : "abaixo"} da média de ${win} ${unit}: tendência de ${last >= lastMa ? "alta" : "baixa"} (linha cinza)` : "";
-  return `<div class="pchg"><b class="${chg >= 0 ? "up" : "down"}">${spct(chg, 1)}</b> no período${trend}.</div>
-    <svg class="chart pchart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Histórico de preço">${yl}
+  const trend = isNum(lastMa) ? `${T(". Preço {0} da média de {1} {2}: tendência de {3} (linha cinza)", [last >= lastMa ? T("acima") : T("abaixo"), win, unit, last >= lastMa ? T("alta") : T("baixa")])}` : "";
+  return `<div class="pchg"><b class="${chg >= 0 ? "up" : "down"}">${spct(chg, 1)}</b> ${T("no período{0}.", [trend])}</div>
+    <svg class="chart pchart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${T("Histórico de preço")}">${yl}
       <path d="${line}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
       ${maPath ? `<path d="${maPath}" fill="none" stroke="var(--muted)" stroke-width="1.5"/>` : ""}
       ${dl}<line class="cross" x1="0" x2="0" y1="${pt}" y2="${h - pb}" stroke="var(--axis)" style="display:none"/>
       <circle class="dot" r="4.5" fill="var(--ink)" stroke="var(--page)" stroke-width="2" style="display:none"/>
       <rect class="hover" x="${pl}" y="0" width="${w - pl - pr}" height="${h}" fill="transparent" data-geom="${[w, h, pl, pr, pt, pb, lo, hi].join(",")}"/></svg>
-    <p class="note">Preço ajustado por dividendos e desdobramentos. Fonte: Yahoo Finance.</p>`;
+    <p class="note">${T("Preço ajustado por dividendos e desdobramentos. Fonte: Yahoo Finance.")}</p>`;
 }
 function bindPriceHover(box, pts, ma, cur) {
   const svg = box.querySelector("svg.pchart"); if (!svg) return;
@@ -239,7 +239,7 @@ function bindPriceHover(box, pts, ma, cur) {
     const bb = svg.getBoundingClientRect(), cx = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - bb.left) * (w / bb.width);
     const i = Math.max(0, Math.min(pts.length - 1, Math.round(((cx - pl) / (w - pl - pr)) * (pts.length - 1)))), [d, v] = pts[i], ch = v / pts[0][1] - 1;
     cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.style.display = ""; dot.setAttribute("cx", X(i)); dot.setAttribute("cy", Y(v)); dot.style.display = "";
-    showTip(`<b>${fmtDate(d, true)}</b><br>${money(v, cur)}<br><span class="${ch >= 0 ? "up" : "down"}">${spct(ch, 1)}</span> desde o início do período` + (isNum(ma[i]) ? `<br><span class="m">Média móvel: ${money(ma[i], cur)}</span>` : ""), ev);
+    showTip(`<b>${fmtDate(d, true)}</b><br>${money(v, cur)}<br><span class="${ch >= 0 ? "up" : "down"}">${spct(ch, 1)}</span> ${T("desde o início do período")}` + (isNum(ma[i]) ? `<br><span class="m">${T("Média móvel: {0}", [money(ma[i], cur)])}</span>` : ""), ev);
   };
   const leave = () => { cross.style.display = "none"; dot.style.display = "none"; hideTip(); };
   r.addEventListener("mousemove", move); r.addEventListener("touchmove", move, { passive: true }); r.addEventListener("mouseleave", leave); r.addEventListener("touchend", leave);
@@ -248,7 +248,7 @@ function bindPriceHover(box, pts, ma, cur) {
 // ---------- more chart types ----------
 /** Several series on one indexed axis. series: [{name, color, pts:[[label, value]]}] all the same length. */
 function lineChart(series, w, o = {}) {
-  const ss = series.filter((s) => s.pts.length > 1); if (!ss.length) return `<p class="note">Sem dados para este gráfico.</p>`;
+  const ss = series.filter((s) => s.pts.length > 1); if (!ss.length) return `<p class="note">${T("Sem dados para este gráfico.")}</p>`;
   const h = o.h || Math.round(Math.min(320, Math.max(220, w * 0.36))), pl = 0, pr = 54, pt = 12, pb = 22, n = Math.max(...ss.map((s) => s.pts.length));
   const vals = ss.flatMap((s) => s.pts.map((p) => p[1])).filter(isNum); let lo = Math.min(...vals, isNum(o.ref) ? o.ref : Infinity), hi = Math.max(...vals, isNum(o.ref) ? o.ref : -Infinity);
   const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
@@ -267,7 +267,7 @@ function lineChart(series, w, o = {}) {
     const tip = `<b>${o.xfull ? o.xfull(ref.pts[i][0]) : lab(i)}</b>` + ss.map((s) => { const p = s.pts[i - (n - s.pts.length)]; return p && isNum(p[1]) ? `<br>${ss.length > 1 || o.named ? esc(s.name) + ": " : ""}${f(p[1])}` : ""; }).join("");
     g += `<rect class="hzc" x="${X(i) - cw / 2}" y="${pt}" width="${cw}" height="${h - pt - pb}" fill="transparent" data-tip="${esc(tip)}"/>`;
   }
-  return `<svg class="chart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(o.label || "Gráfico de linhas")}">${g}</svg>`;
+  return `<svg class="chart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(o.label || T("Gráfico de linhas"))}">${g}</svg>`;
 }
 /** Radar with up to three overlaid profiles. list: [{name, color, dims}] */
 function radarMulti(list, w) {
@@ -276,20 +276,20 @@ function radarMulti(list, w) {
   let g = [25, 50, 75, 100].map((v) => `<polygon points="${DIMS.map((_, i) => P(i, v).map((q) => q.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="${v === 50 ? "var(--axis)" : "var(--line)"}"/>`).join("");
   DIMS.forEach(([k, l], i) => { const [ax, ay] = P(i, 100), [tx, ty] = P(i, 120); g += `<line x1="${c}" y1="${c}" x2="${ax}" y2="${ay}" stroke="var(--line)"/><text x="${tx}" y="${ty + 4}" text-anchor="${tx > c + 10 ? "start" : tx < c - 10 ? "end" : "middle"}" style="fill:var(--ink2);font-size:12px">${l}</text>`; });
   for (const it of list) g += `<polygon points="${DIMS.map(([k], i) => P(i, it.dims && isNum(it.dims[k]) ? it.dims[k] : 0).map((z) => z.toFixed(1)).join(",")).join(" ")}" fill="${it.color}" fill-opacity=".08" stroke="${it.color}" stroke-width="2" stroke-linejoin="round" data-tip="<b>${esc(it.name)}</b><br>${DIMS.map(([k, l]) => `${l}: ${it.dims && isNum(it.dims[k]) ? it.dims[k] : "–"}`).join("<br>")}"/>`;
-  return `<svg class="chart" style="max-width:${size}px;margin:0 auto" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="Perfis sobrepostos">${g}</svg>`;
+  return `<svg class="chart" style="max-width:${size}px;margin:0 auto" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${T("Perfis sobrepostos")}">${g}</svg>`;
 }
 /** Fair-value references against today's price. rows: [{label, v, hint}] */
 function fairChart(rows, price, w, cur) {
-  const rs = rows.filter((r) => isNum(r.v) && r.v > 0); if (!rs.length || !(price > 0)) return `<p class="note">Sem dados suficientes para estimar referências de valor.</p>`;
+  const rs = rows.filter((r) => isNum(r.v) && r.v > 0); if (!rs.length || !(price > 0)) return `<p class="note">${T("Sem dados suficientes para estimar referências de valor.")}</p>`;
   const narrow = w < 560, lab = narrow ? 0 : 230, pr = 118, rh = narrow ? 60 : 40, pt = 30, h = pt + rs.length * rh + 8;
   const hi = Math.max(price, ...rs.map((r) => r.v)) * 1.08, X = (v) => lab + (Math.min(hi, v) / hi) * (w - lab - pr), px = X(price);
-  let g = `<line x1="${px}" x2="${px}" y1="${pt - 8}" y2="${h}" stroke="var(--ink)" stroke-width="1.5"/><text class="ql" x="${px}" y="${pt - 14}" text-anchor="${px > w - pr - 60 ? "end" : "middle"}" style="fill:var(--ink)">Preço hoje ${money(price, cur)}</text>`;
+  let g = `<line x1="${px}" x2="${px}" y1="${pt - 8}" y2="${h}" stroke="var(--ink)" stroke-width="1.5"/><text class="ql" x="${px}" y="${pt - 14}" text-anchor="${px > w - pr - 60 ? "end" : "middle"}" style="fill:var(--ink)">${T("Preço hoje {0}", [money(price, cur)])}</text>`;
   rs.forEach((r, i) => {
     const y = pt + i * rh + rh / 2 + (narrow ? 8 : 0), up = r.v / price - 1, good = up >= 0, vx = X(r.v);
-    g += `<g data-tip="<b>${esc(r.label)}</b><br>${esc(r.hint)}<br>${money(r.v, cur)} (${spct(up)} contra o preço)"><rect x="0" y="${y - rh / 2}" width="${w}" height="${rh}" fill="transparent"/>`;
+    g += `<g data-tip="<b>${esc(r.label)}</b><br>${esc(r.hint)}<br>${T("{0} ({1} contra o preço)", [money(r.v, cur), spct(up)])}"><rect x="0" y="${y - rh / 2}" width="${w}" height="${rh}" fill="transparent"/>`;
     g += `<text x="0" y="${narrow ? y - 16 : y + 4}" style="fill:var(--ink);font-size:13px;paint-order:stroke;stroke:var(--page);stroke-width:4px">${esc(r.label)}</text><line x1="${lab}" x2="${w - pr}" y1="${y}" y2="${y}" stroke="var(--line)"/>`;
     g += `<rect x="${Math.min(px, vx)}" y="${y - 4}" width="${Math.max(1, Math.abs(vx - px))}" height="8" rx="4" fill="${good ? "var(--v-oportunidade)" : "var(--v-barata_risco)"}" fill-opacity=".85"/><circle cx="${vx}" cy="${y}" r="6" fill="${good ? "var(--v-oportunidade)" : "var(--v-barata_risco)"}" stroke="var(--page)" stroke-width="2"/>`;
     g += `<text x="${w}" y="${y - 2}" text-anchor="end" style="fill:var(--ink);font-weight:600;font-size:13px">${money(r.v, cur)}</text><text x="${w}" y="${y + 13}" text-anchor="end">${spct(up)}</text></g>`;
   });
-  return `<svg class="chart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Referências de valor contra o preço">${g}</svg>`;
+  return `<svg class="chart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${T("Referências de valor contra o preço")}">${g}</svg>`;
 }

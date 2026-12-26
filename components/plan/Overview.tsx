@@ -145,7 +145,7 @@ export default function Overview({ data, go }: { data: PlanData; go: (tab: PlanT
                                 {missing.slice(0, 7).map((m) => <li key={m}>{m}</li>)}
                                 {missing.length > 7 && <li>{t("plan.over.more", { n: missing.length - 7 })}</li>}
                             </ul>
-                            <button type="button" onClick={() => go("spending")} className="self-start text-sm font-semibold text-primary hover:underline cursor-pointer">{t("plan.over.fill")}</button>
+                            <button type="button" onClick={() => go("spending")} className="tap self-start text-sm font-semibold text-primary hover:underline cursor-pointer">{t("plan.over.fill")}</button>
                         </>
                     )}
                     {liquid != null && upfront > liquid && (
@@ -177,7 +177,7 @@ export default function Overview({ data, go }: { data: PlanData; go: (tab: PlanT
                         />
                     </div>
                     {real.months > 0 && (
-                        <Link href={`/movements?m=${real.lastMonth}`} className="mt-4 text-xs font-semibold text-primary hover:underline self-start">
+                        <Link href={`/movements?m=${real.lastMonth}`} className="tap mt-4 text-xs font-semibold text-primary hover:underline self-start">
                             {t("plan.realLink", { n: real.months })}
                         </Link>
                     )}

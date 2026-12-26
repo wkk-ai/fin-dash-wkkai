@@ -67,7 +67,7 @@ export default function Spending({ data }: { data: PlanData }) {
     };
 
     const addButton = (label: string, onClick: () => void) => (
-        <button type="button" onClick={onClick} className="self-start flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline cursor-pointer">
+        <button type="button" onClick={onClick} className="tap self-start flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline cursor-pointer">
             <span className="material-symbols-outlined text-[18px]">add</span>{label}
         </button>
     );
@@ -137,7 +137,7 @@ export default function Spending({ data }: { data: PlanData }) {
                 <Card
                     title={t("plan.spend.vsReal")}
                     subtitle={real.months ? t("plan.spend.vsRealSub", { v: money(real.consumption), n: real.months }) : t("plan.spend.vsRealEmpty")}
-                    action={real.lastMonth ? <Link href={`/movements?m=${real.lastMonth}`} className="text-xs font-semibold text-primary hover:underline shrink-0">{t("plan.openFlow")}</Link> : undefined}
+                    action={real.lastMonth ? <Link href={`/movements?m=${real.lastMonth}`} className="tap text-xs font-semibold text-primary hover:underline shrink-0">{t("plan.openFlow")}</Link> : undefined}
                 >
                     {history.length > 0 && (
                         <div className="h-[210px]">

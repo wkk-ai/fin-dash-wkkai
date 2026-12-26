@@ -65,12 +65,16 @@
     "asset": "Ativo",
     "nAssets": "{count} ativos",
     "evolutionByInstitution": "Evolução por Instituição",
-    "institutionsSummary": "Resumo por Instituições",
+    "institutionsSummary": "Por instituição",
     "composition": "Composição da carteira",
     "nInstitutions": "{count} instituições",
     "nTypes": "{count} tipos de ativo",
     "ofCategory": "{pct}% da categoria",
-    "oneInstitution": "1 instituição"
+    "oneInstitution": "1 instituição",
+    "byClass": "Por classe de ativo",
+    "tabHoldings": "Posições",
+    "tabEvolution": "Evolução",
+    "tabAllocation": "Alocação"
   },
   "settings": {
     "title": "Configurações",
@@ -405,7 +409,7 @@
   },
   "stocks": {
     "title": "Ações",
-    "subtitle": "Quais ações estão baratas e boas hoje, e por quê. Brasil e EUA, atualizado todo dia útil.",
+    "subtitle": "Quais ações estão baratas e boas hoje, e por quê. Brasil e EUA, todo dia útil.",
     "market": "Mercado",
     "marketBR": "Brasil",
     "marketUS": "EUA",
@@ -962,7 +966,8 @@
       "saved": "Dinheiro novo",
       "earned": "Rendeu",
       "real": "Real",
-      "plan": "Plano"
+      "plan": "Plano",
+      "dragHint": "Arraste para medir a variação"
     },
     "plan": {
       "title": "Plano",

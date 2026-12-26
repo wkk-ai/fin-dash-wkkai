@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { ReactNode } from "react";
-import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { compound } from "@/lib/insights";
+import { useChartBrush } from "@/lib/useChartBrush";
 import { Card, ChartTooltip, monthLabel, monthLabelTitle, niceTicks, prettyName, useFlowColors } from "@/components/flow/ui";
 import { useMoney } from "@/components/plan/ui";
 import { useDuration } from "@/components/plan/Overview";
@@ -23,7 +24,7 @@ export function usePct() {
 
 export function OpenLink({ href, children }: { href: string; children: ReactNode }) {
     return (
-        <Link href={href} className="text-sm font-semibold text-primary hover:underline flex items-center gap-1 whitespace-nowrap shrink-0">
+        <Link href={href} className="tap text-sm font-semibold text-primary hover:underline flex items-center gap-1 whitespace-nowrap shrink-0">
             {children}<span className="material-symbols-outlined text-[18px]">arrow_forward</span>
         </Link>
     );
@@ -56,6 +57,9 @@ export function WealthCard({ h, className }: { h: Hub; className?: string }) {
     const data = h.snapshots.slice(-36).map((s) => ({ month: s.month, value: s.value, plan: h.track.length > 1 ? expected[s.month] ?? null : null }));
     const values = data.flatMap((p) => [p.value, p.plan ?? p.value]);
     const ticks = niceTicks(Math.min(...values) * 0.98, Math.max(...values), 4);
+    // Click and drag (or slide a finger) between two months to read the change between them.
+    const brush = useChartBrush(data, "value", "month");
+    const span = brush.selectionBounds;
     return (
         <Card className={className}>
             <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 mb-4">
@@ -85,9 +89,19 @@ export function WealthCard({ h, className }: { h: Hub; className?: string }) {
                     </dl>
                 )}
             </div>
-            <div className="h-48 md:h-56 -ml-2">
+            <div className="relative h-48 md:h-56 -ml-2 cursor-crosshair select-none" style={{ touchAction: "pan-y" }} {...brush.containerHandlers}>
+                {brush.variation ? (
+                    <div className="absolute top-0 left-1/2 -translate-x-1/2 z-10 rounded-lg border border-border bg-surface px-3 py-1.5 shadow text-xs sm:text-sm font-semibold whitespace-nowrap pointer-events-none">
+                        <span className="text-slate-500 dark:text-slate-400">{monthLabel(brush.variation.fromLabel, locale, "short")} → {monthLabel(brush.variation.toLabel, locale, "short")}: </span>
+                        <span className={brush.variation.absolute >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-500"}>
+                            {brush.variation.absolute >= 0 ? "+" : "−"}{money(Math.abs(brush.variation.absolute))} ({pct(brush.variation.percent / 100, 1, true)})
+                        </span>
+                    </div>
+                ) : (
+                    <p className="absolute top-0 right-2 z-10 text-[11px] text-slate-400 pointer-events-none">{t("hub.wealth.dragHint")}</p>
+                )}
                 <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
+                    <ComposedChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: 0 }} {...brush.chartHandlers}>
                         <defs>
                             <linearGradient id="hubWealth" x1="0" y1="0" x2="0" y2="1">
                                 <stop offset="0%" stopColor={c.invest} stopOpacity={0.3} />
@@ -97,9 +111,10 @@ export function WealthCard({ h, className }: { h: Hub; className?: string }) {
                         <CartesianGrid stroke={c.grid} strokeDasharray="3 3" vertical={false} />
                         <XAxis dataKey="month" tick={{ fill: c.axis, fontSize: 11 }} tickLine={false} axisLine={false} interval="equidistantPreserveStart" minTickGap={28} tickFormatter={(m) => monthLabel(m, locale, "short")} />
                         <YAxis ticks={ticks} domain={[ticks[0], ticks[ticks.length - 1]]} tick={{ fill: c.axis, fontSize: 11 }} tickLine={false} axisLine={false} width={62} tickFormatter={(v) => formatCompactCurrency(v)} />
-                        <Tooltip content={({ active, payload, label }) => active && payload?.length ? (
+                        <Tooltip content={({ active, payload, label }) => !brush.isDragging && active && payload?.length ? (
                             <ChartTooltip title={monthLabel(String(label), locale)} rows={payload.filter((p) => p.value != null).map((p) => ({ label: p.dataKey === "plan" ? t("hub.wealth.plan") : t("hub.wealth.real"), value: money(Number(p.value)), color: p.dataKey === "plan" ? c.categorical[3] : c.invest }))} />
                         ) : null} />
+                        {span && data[span[0]] && data[span[1]] && <ReferenceArea x1={data[span[0]].month} x2={data[span[1]].month} fill={c.invest} fillOpacity={0.15} strokeOpacity={0} />}
                         <Area type="monotone" dataKey="value" stroke={c.invest} strokeWidth={2} fill="url(#hubWealth)" isAnimationActive={false} />
                         <Line type="monotone" dataKey="plan" stroke={c.categorical[3]} strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls isAnimationActive={false} />
                     </ComposedChart>

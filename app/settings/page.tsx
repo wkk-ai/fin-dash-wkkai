@@ -832,7 +832,9 @@ export default function SettingsPage() {
         const { toPng } = await import("html-to-image");
         return await new Promise<{ imgData: string; width: number; height: number }>((resolve, reject) => {
             const iframe = document.createElement("iframe");
-            iframe.src = route;
+            // The site lives under /fin-dash-wkkai when published; without it the export captured a "not found" page.
+            // #all asks the Net Worth page to show every tab and open every class.
+            iframe.src = `${process.env.NODE_ENV === "production" ? "/fin-dash-wkkai" : ""}${route}${route === "/portfolio" ? "#all" : ""}`;
             iframe.style.position = "fixed";
             iframe.style.left = "-99999px";
             iframe.style.top = "0";

@@ -12,18 +12,12 @@
    Do instead: serve Material Symbols and Manrope locally to the harness (npm `material-symbols`, `@fontsource/manrope`) and route the Google Fonts request to them.
 5. **[2026-12-24] Full-page screenshots show Recharts bars as missing** (the resize restarts the animation).
    Do instead: judge charts from viewport screenshots after scrolling and waiting 2s, or count `.recharts-bar-rectangle` in the DOM.
-6. **[2026-12-24] `cn("pl-9", inputClass)` lost to `px-3` inside the shared class**, so the search icon covered the text.
-   Do instead: put the override last: `cn(inputClass, "pl-9")`.
 7. **[2026-12-24] Chart axes mixed languages and odd steps** ("Aug 26" next to "ago de 26"; "R$ 650" between "1 mil" and "0").
    Do instead: month labels only through `formatMonthYear(date, locale)` ("nov/26"); bar-chart y axes through `niceTicks`.
-8. **[2026-12-24] A section used `max-w-7xl` while its neighbours were full width**, so its edges did not line up.
-   Do instead: sections inherit the page width; never add a second max-width inside a page.
 9. **[2026-12-24] Month labels piled on top of each other on a phone chart** (a fixed "every N points" tick step that only fit desktop).
    Do instead: let the axis thin labels by itself (`interval="equidistantPreserveStart"` + `minTickGap`), or pass explicit evenly spaced `ticks`; look at every chart at 390px.
 10. **[2026-12-24] Typing in a number field glued new digits to the old value** (the field reformats on focus and loses the selection).
    Do instead: select the field's content on focus; test fields by clicking and typing, not by setting the value.
-11. **[2026-12-24] Option text was cut inside narrow select boxes.**
-   Do instead: keep option labels to two or three words; check each select at 1280px and 390px.
 12. **[2026-12-24] The same question had two answers on one screen** (a fixed-rate projection next to the Plan).
    Do instead: one source per number. Summaries read from `components/hub/useHub.ts`; never recompute a projection, budget or return inside a page.
 13. **[2026-12-24] Data could be added from five different places.**
@@ -36,6 +30,28 @@
    Do instead: say what really happens to the data, in one short line.
 17. **[2026-12-24] Colours cycled through categories and repeated**, so colour meant nothing.
    Do instead: one colour for a list of labelled bars; red only for over budget.
+
+18. **[2026-12-24] Small layout slips** (an override class lost to the shared one; a second max-width inside a page; option text cut in a narrow select).
+   Do instead: put the override last (`cn(inputClass, "pl-9")`); sections inherit the page width; keep option labels to two or three words.
+
+## Regressions and the Stocks screen (added 2026-12-26)
+
+1. **[2026-12-26] Rebuilding a screen dropped something he used** (the Home chart lost click-and-drag to measure the change between two months).
+   Do instead: before replacing a component, list every interaction of the old one (drag, hover, click, keyboard, touch) and tick each on the new one. Charts over time keep `useChartBrush`.
+2. **[2026-12-26] The Stocks screen stayed in Portuguese while the app was in English.**
+   Do instead: every text in `stocks/src` goes through `T("…")` / `LZ("…")` with its line in `stocks/src/i18n-dict.js`; sector names go through `sn()`, signal sentences from the data through `dt()`. Run `node tests/stocks-i18n.test.mjs`. Never wrap route or tab ids (`"hoje"`) in `T()`: they are compared, not shown.
+3. **[2026-12-26] Clicking a tab threw the page to the top**, and the tab bar slid away from under the cursor.
+   Do instead: tabs inside a page never scroll the page. When a screen is redrawn, hold its height during the redraw (the browser jumps to the top of a page that became short for an instant). A tab bar on a long page sticks under the top bar.
+4. **[2026-12-26] `overflow-x: hidden` on `body` silently disabled every `position: sticky`.**
+   Do instead: `overflow-x: clip` on body (hidden only on html).
+5. **[2026-12-26] One page showed every topic in one long scroll** (Net Worth).
+   Do instead: tabs inside the page (`components/hub/PageTabs.tsx`), summary rows that open on click, the order he asked for (institution first, then asset class). `/portfolio#all` shows everything open for the PDF export.
+6. **[2026-12-26] The PDF export loaded `/portfolio` without the site folder** and captured a "not found" page on the published site.
+   Do instead: any address built by hand gets the `/fin-dash-wkkai` prefix in production; grep for `src = ` and `fetch("/` after adding one.
+7. **[2026-12-26] Text links 16 to 24px tall on phone.**
+   Do instead: add the `tap` class (bigger touch area on touch screens, same look).
+8. **[2026-12-26] After many rounds of fixes he asked for a full review.**
+   Do instead: after the third round of corrections on the same app, run the whole sweep unasked (every screen, 9 widths, both themes, English and Portuguese, every control) and list what was found.
 
 ## Data safety (added 2026-12-05)
 

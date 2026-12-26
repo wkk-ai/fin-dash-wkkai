@@ -400,7 +400,7 @@ export default function FlowPage() {
                 title={t("flow.table.title")}
                 subtitle={t("flow.table.subtitle", { n: view.monthFlows.length })}
                 action={
-                    <button type="button" onClick={() => setShowTable((v) => !v)} className="text-sm font-semibold text-primary hover:underline">
+                    <button type="button" onClick={() => setShowTable((v) => !v)} className="tap text-sm font-semibold text-primary hover:underline cursor-pointer">
                         {showTable ? t("flow.table.hide") : t("flow.table.show")}
                     </button>
                 }

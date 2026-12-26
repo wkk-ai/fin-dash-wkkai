@@ -32,9 +32,19 @@ html {
   scrollbar-gutter: stable;
 }
 
-html,
-body {
+html {
   overflow-x: hidden;
+}
+
+/* "clip" and not "hidden": hidden would turn the body into its own scroll box and nothing could stick under the top bar. */
+body {
+  overflow-x: clip;
+}
+
+/* Small text links keep their look but get a finger-sized touch area on phones and tablets. */
+@media (pointer: coarse) {
+  .tap { position: relative; }
+  .tap::after { content: ""; position: absolute; inset: -12px -8px; }
 }
 
 body {

@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import MonthFlowStrip from "@/components/flow/MonthFlowStrip";
 import PortfolioExtras from "@/components/hub/PortfolioExtras";
+import PageTabs from "@/components/hub/PageTabs";
 import { AssetEntry } from "@/types/database";
 import { useTranslation } from "@/lib/i18n";
 import { formatMonthYear, parseCustomDate, pickMonthlySnapshotDates, formatSnapshotDate } from "@/lib/utils";
@@ -160,6 +161,21 @@ export default function Portfolio() {
 
     const [expandedInstitutions, setExpandedInstitutions] = useState<Set<string>>(new Set());
     const [expandedProducts, setExpandedProducts] = useState<Set<string>>(new Set());
+    // One topic on screen at a time: holdings, how it changed over time, or the mix.
+    const [view, setView] = useState<"holdings" | "evolution" | "allocation" | "all">("holdings");
+    // Links from other pages can open a tab directly: /portfolio#allocation, /portfolio#evolution.
+    // #all shows every tab at once with every class open: the PDF export in Settings uses it.
+    useEffect(() => {
+        const id = requestAnimationFrame(() => {
+            const wanted = window.location.hash.replace("#", "");
+            if (wanted === "allocation" || wanted === "evolution" || wanted === "all") setView(wanted);
+        });
+        return () => cancelAnimationFrame(id);
+    }, []);
+    const showAll = view === "all";
+    // Asset classes start closed (one line each); the table opens on click.
+    const [openClasses, setOpenClasses] = useState<Set<string>>(new Set());
+    const toggleClass = (name: string) => setOpenClasses((prev) => { const next = new Set(prev); if (next.has(name)) next.delete(name); else next.add(name); return next; });
     const toggleInstitution = (key: string) => {
         setExpandedInstitutions(prev => {
             const next = new Set(prev);
@@ -359,370 +375,22 @@ export default function Portfolio() {
 
             {currentDateStr && <MonthFlowStrip snapshotDate={currentDateStr} />}
 
-            <PortfolioExtras />
+            {!showAll && <PageTabs
+                label={t("portfolio.title")}
+                value={view}
+                onChange={setView}
+                tabs={[
+                    { id: "holdings", label: t("portfolio.tabHoldings"), icon: "account_balance_wallet" },
+                    { id: "evolution", label: t("portfolio.tabEvolution"), icon: "show_chart" },
+                    { id: "allocation", label: t("portfolio.tabAllocation"), icon: "donut_small" },
+                ]}
+            />}
 
             <div className="flex flex-col gap-4 md:gap-6 min-w-0 animate-in slide-in-from-bottom-4 fade-in duration-700">
-                {Object.keys(grouped).length === 0 ? (
-                    <div className="text-center py-20 text-slate-500 border border-dashed border-border-light dark:border-border-dark rounded-xl">
-                        {t("portfolio.noAssets")}
-                    </div>
-                ) : (
-                    sortedGrouped.map(({ classification, assets, classTotal }) => {
-                        const classPercentage = totalWealth > 0 ? (classTotal / totalWealth) * 100 : 0;
-                        const prevClassTotal = prevClassTotals[classification] || 0;
-                        const classVariationPct = prevClassTotal > 0 ? ((classTotal - prevClassTotal) / prevClassTotal) * 100 : null;
-                        const classVariationAbs = prevClassTotal > 0 ? classTotal - prevClassTotal : (prevDateStr ? assets.reduce((sum, asset) => {
-                            const prev = getPrevValue(asset);
-                            return sum + (prev !== null ? asset.Value - prev : 0);
-                        }, 0) : null);
-
-                        const sortedInstitutions = buildInstitutionHierarchy(assets);
-                        const classStyle = getAssetClassStyle(classification, isDark);
-
-                        const renderAssetVariation = (asset: AssetEntry) => {
-                            const prevValue = getPrevValue(asset);
-                            const variation = prevValue !== null ? asset.Value - prevValue : null;
-                            const variationPct = prevValue !== null && prevValue !== 0 ? (variation! / prevValue) * 100 : null;
-                            return { prevValue, variation, variationPct };
-                        };
-
-                        return (
-                            <div key={classification} id={`class-${encodeURIComponent(classification)}`} className="scroll-mt-24 min-w-0 rounded-xl bg-surface border border-border shadow-sm overflow-hidden">
-                                <div className="px-4 sm:px-6 pt-4 pb-3.5 border-b border-border bg-background/50">
-                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                                        <div className="flex items-center gap-3 min-w-0">
-                                            <span
-                                                className="flex size-10 shrink-0 items-center justify-center rounded-xl"
-                                                style={{ backgroundColor: `${classStyle.color}1f`, color: classStyle.color }}
-                                            >
-                                                <span className="material-symbols-outlined text-[22px]">{classStyle.icon}</span>
-                                            </span>
-                                            <div className="min-w-0">
-                                                <h3 className="text-base sm:text-lg font-bold text-foreground leading-tight">{classification}</h3>
-                                                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                                                    {t(sortedInstitutions.length === 1 ? "portfolio.oneInstitution" : "portfolio.nInstitutions", { count: sortedInstitutions.length })} · {t("portfolio.ofPortfolio", { pct: formatPct(classPercentage) })}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <div className="flex shrink-0 items-center justify-between gap-2 sm:flex-col sm:items-end sm:gap-1">
-                                            <p className="text-lg sm:text-xl font-bold text-foreground tabular-nums leading-tight">{formatCurrency(classTotal)}</p>
-                                            {classVariationAbs !== null || classVariationPct !== null ? (
-                                                <span
-                                                    title={t("dashboard.vsLastMonth")}
-                                                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${(classVariationAbs ?? classVariationPct ?? 0) >= 0 ? "bg-green-500/10 text-green-600 dark:text-green-400" : "bg-red-500/10 text-red-600 dark:text-red-400"}`}
-                                                >
-                                                    <span className="material-symbols-outlined text-[14px]">{(classVariationAbs ?? classVariationPct ?? 0) >= 0 ? "arrow_upward" : "arrow_downward"}</span>
-                                                    {classVariationAbs !== null && <span>{classVariationAbs >= 0 ? "+" : ""}{formatAbbreviated(classVariationAbs)}</span>}
-                                                    {classVariationAbs !== null && classVariationPct !== null && <span className="opacity-50">·</span>}
-                                                    {classVariationPct !== null && <span>{classVariationPct >= 0 ? "+" : ""}{formatPct(classVariationPct)}%</span>}
-                                                    <span className="hidden sm:inline font-medium opacity-70">{t("dashboard.vsLastMonth")}</span>
-                                                </span>
-                                            ) : (
-                                                <span className="text-xs text-slate-400">—</span>
-                                            )}
-                                        </div>
-                                    </div>
-                                    <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-border">
-                                        <div className="h-full rounded-full" style={{ width: `${Math.min(100, classPercentage)}%`, backgroundColor: classStyle.color }} />
-                                    </div>
-                                </div>
-                                <div className="sm:hidden p-3 space-y-3">
-                                    {sortedInstitutions.map(({ institution, products, assets: instAssets, total: instTotal }) => {
-                                        const instKey = `${classification}-${institution}`;
-                                        const isInstExpanded = expandedInstitutions.has(instKey);
-                                        const instExpandable = isInstitutionExpandable(products, instAssets.length);
-                                        const instWeightInClass = classTotal > 0 ? (instTotal / classTotal) * 100 : 0;
-                                        const instWeightInTotal = totalWealth > 0 ? (instTotal / totalWealth) * 100 : 0;
-                                        const { variation: instVariation, variationPct: instVariationPct } = calcGroupVariation(instAssets);
-                                        const singleAsset = instAssets.length === 1 ? instAssets[0] : null;
-
-                                        return (
-                                            <div
-                                                key={instKey}
-                                                className={`rounded-xl border border-border bg-slate-50/80 dark:bg-slate-900/40 p-3.5 space-y-2.5 ${instExpandable ? "cursor-pointer active:bg-slate-100 dark:active:bg-slate-800/60" : ""}`}
-                                                onClick={() => instExpandable && toggleInstitution(instKey)}
-                                            >
-                                                <div className="flex items-start justify-between gap-3">
-                                                    <div className="flex items-center gap-2 min-w-0">
-                                                        <span
-                                                                aria-hidden="true"
-                                                                className={`material-symbols-outlined text-[16px] text-slate-400 transition-transform shrink-0 ${instExpandable ? "" : "invisible"}`}
-                                                                style={{ transform: isInstExpanded ? "rotate(90deg)" : "rotate(0deg)" }}
-                                                            >chevron_right</span>
-                                                        <div className="size-8 rounded-full bg-primary/15 dark:bg-primary/20 flex items-center justify-center text-primary font-bold border border-primary/30 shadow-sm shrink-0 text-sm">
-                                                            {institution.charAt(0).toUpperCase()}
-                                                        </div>
-                                                        <div className="min-w-0">
-                                                            <p className="text-sm font-semibold text-foreground truncate">{institution}</p>
-                                                            {!instExpandable && singleAsset ? (
-                                                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{singleAsset.Asset}</p>
-                                                            ) : !isInstExpanded ? (
-                                                                <p className="text-xs text-slate-500 dark:text-slate-400">{t("portfolio.nAssets", { count: instAssets.length })}</p>
-                                                            ) : null}
-                                                        </div>
-                                                    </div>
-                                                    <p className="text-base font-black text-foreground tabular-nums shrink-0">{formatCurrency(instTotal)}</p>
-                                                </div>
-                                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums">
-                                                    {instVariation !== null ? (
-                                                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 font-semibold ${instVariation >= 0 ? "bg-green-500/10 text-green-600 dark:text-green-400" : "bg-red-500/10 text-red-600 dark:text-red-400"}`}>
-                                                            {instVariation >= 0 ? "+" : ""}{formatAbbreviated(instVariation)}
-                                                            {instVariationPct !== null && ` (${instVariationPct >= 0 ? "+" : ""}${formatPct(instVariationPct)}%)`}
-                                                        </span>
-                                                    ) : (
-                                                        <span className="text-slate-400 dark:text-slate-500">—</span>
-                                                    )}
-                                                    <span className="text-slate-500 dark:text-slate-400">{t("portfolio.ofCategory", { pct: formatPct(instWeightInClass) })}</span>
-                                                </div>
-                                                {isInstExpanded && instExpandable && (
-                                                    <div className="pt-2 border-t border-border/60 space-y-2" onClick={(e) => e.stopPropagation()}>
-                                                        {products.map(({ product, assets: prodAssets, total: prodTotal }) => {
-                                                            const productKey = `${instKey}-${product}`;
-                                                            const isProdExpanded = expandedProducts.has(productKey);
-                                                            const prodExpandable = isProductExpandable(prodAssets);
-                                                            const { variation: prodVariation, variationPct: prodVariationPct } = calcGroupVariation(prodAssets);
-
-                                                            return (
-                                                                <div key={productKey} className="space-y-1.5">
-                                                                    <div
-                                                                        className={`flex items-center justify-between gap-2 py-1.5 ${prodExpandable ? "cursor-pointer" : ""}`}
-                                                                        onClick={() => prodExpandable && toggleProduct(productKey)}
-                                                                    >
-                                                                        <div className="flex items-center gap-2 min-w-0">
-                                                                            <span
-                                                                                    aria-hidden="true"
-                                                                                    className={`material-symbols-outlined text-[14px] text-slate-400 transition-transform shrink-0 ${prodExpandable ? "" : "invisible"}`}
-                                                                                    style={{ transform: isProdExpanded ? "rotate(90deg)" : "rotate(0deg)" }}
-                                                                                >chevron_right</span>
-                                                                            <span className="text-sm font-semibold text-foreground/90 truncate">{product}</span>
-                                                                            {!prodExpandable && prodAssets[0]?.Asset && prodAssets[0].Asset !== product && (
-                                                                                <span className="text-[11px] text-slate-400 truncate">{prodAssets[0].Asset}</span>
-                                                                            )}
-                                                                        </div>
-                                                                        <div className="text-right shrink-0">
-                                                                            <p className="text-sm font-semibold text-foreground tabular-nums">{formatCurrency(prodTotal)}</p>
-                                                                            {prodVariation !== null && (
-                                                                                <p className={`text-[10px] tabular-nums ${prodVariation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
-                                                                                    {prodVariation >= 0 ? "+" : ""}{formatAbbreviated(prodVariation)}
-                                                                                    {prodVariationPct !== null && ` (${prodVariationPct >= 0 ? "+" : ""}${formatPct(prodVariationPct)}%)`}
-                                                                                </p>
-                                                                            )}
-                                                                        </div>
-                                                                    </div>
-                                                                    {isProdExpanded && prodExpandable && prodAssets.map((asset, idx) => {
-                                                                        const { variation, variationPct } = renderAssetVariation(asset);
-                                                                        return (
-                                                                            <div key={`${productKey}-m-${asset.Asset}-${idx}`} className="flex items-center justify-between gap-2 py-1 pl-5">
-                                                                                <div className="flex items-center gap-2 min-w-0">
-                                                                                    <div className="size-5 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 text-[8px] font-bold shrink-0">
-                                                                                        {asset.Asset.charAt(0).toUpperCase()}
-                                                                                    </div>
-                                                                                    <span className="text-xs font-medium text-foreground/80 truncate">{asset.Asset}</span>
-                                                                                </div>
-                                                                                <div className="text-right shrink-0">
-                                                                                    <p className="text-xs font-semibold text-foreground tabular-nums">{formatCurrency(asset.Value)}</p>
-                                                                                    <p className="text-[10px] tabular-nums">
-                                                                                        {variation !== null ? (
-                                                                                            <span className={variation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}>
-                                                                                                {variation >= 0 ? "+" : ""}{formatAbbreviated(variation)}
-                                                                                                {variationPct !== null && ` (${variationPct >= 0 ? "+" : ""}${formatPct(variationPct)}%)`}
-                                                                                            </span>
-                                                                                        ) : (
-                                                                                            <span className="text-slate-400 dark:text-slate-500">—</span>
-                                                                                        )}
-                                                                                    </p>
-                                                                                </div>
-                                                                            </div>
-                                                                        );
-                                                                    })}
-                                                                </div>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                                <div className="hidden sm:block overflow-x-auto">
-                                    <table className="w-full min-w-[700px] text-left border-collapse table-fixed">
-                                        <thead>
-                                            <tr className="bg-surface text-[11px] sm:text-xs text-slate-500 font-semibold">
-                                                <th className="px-4 py-3 w-[20%] sm:w-[22%]">{t("portfolio.institution")}</th>
-                                                <th className="px-4 py-3 w-[18%] sm:w-[18%]">{t("portfolio.asset")}</th>
-                                                <th className="px-4 py-3 text-right w-[18%] sm:w-[15%]">{t("portfolio.currentValue")}</th>
-                                                <th className="px-4 py-3 text-right w-[14%] sm:w-[12%]">{t("portfolio.monthAbsVar")}</th>
-                                                <th className="px-4 py-3 text-right w-[10%] sm:w-[10%]">{t("portfolio.monthVar")}</th>
-                                                <th className="px-4 py-3 text-right w-[10%] sm:w-[12%]">{t("portfolio.weightInCategory")}</th>
-                                                <th className="px-4 py-3 text-right w-[10%] sm:w-[11%]">{t("portfolio.weightTotal")}</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-border text-xs sm:text-sm">
-                                            {sortedInstitutions.map(({ institution, products, assets: instAssets, total: instTotal }) => {
-                                                const instKey = `${classification}-${institution}`;
-                                                const isInstExpanded = expandedInstitutions.has(instKey);
-                                                const instExpandable = isInstitutionExpandable(products, instAssets.length);
-                                                const instWeightInClass = classTotal > 0 ? (instTotal / classTotal) * 100 : 0;
-                                                const instWeightInTotal = totalWealth > 0 ? (instTotal / totalWealth) * 100 : 0;
-                                                const { variation: instVariation, variationPct: instVariationPct } = calcGroupVariation(instAssets);
-                                                const singleAsset = instAssets.length === 1 ? instAssets[0] : null;
-
-                                                return (
-                                                    <React.Fragment key={instKey}>
-                                                        <tr
-                                                            className={`group transition-colors ${instExpandable ? "cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50" : ""}`}
-                                                            onClick={() => instExpandable && toggleInstitution(instKey)}
-                                                        >
-                                                            <td className="px-4 py-4 font-medium text-foreground">
-                                                                <div className="flex items-center gap-2 sm:gap-3">
-                                                                    <span aria-hidden="true" className={`material-symbols-outlined text-[16px] text-slate-400 transition-transform shrink-0 ${instExpandable ? "" : "invisible"}`} style={{ transform: isInstExpanded ? "rotate(90deg)" : "rotate(0deg)" }}>chevron_right</span>
-                                                                    <div className="size-6 sm:size-8 rounded-full bg-primary/15 dark:bg-primary/20 flex items-center justify-center text-primary font-bold border border-primary/30 shadow-sm shrink-0 text-[10px] sm:text-sm">
-                                                                        {institution.charAt(0).toUpperCase()}
-                                                                    </div>
-                                                                    <span className="truncate font-semibold">{institution}</span>
-                                                                    {instExpandable && (
-                                                                        <span className="text-[10px] text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-full font-bold">{instAssets.length}</span>
-                                                                    )}
-                                                                </div>
-                                                            </td>
-                                                            <td className="px-4 py-4 text-slate-400 dark:text-slate-500 text-xs">
-                                                                {!instExpandable && singleAsset
-                                                                    ? singleAsset.Asset
-                                                                    : instExpandable && !isInstExpanded
-                                                                        ? t("portfolio.nAssets", { count: instAssets.length })
-                                                                        : ""}
-                                                            </td>
-                                                            <td className="px-4 py-4 text-right font-medium text-foreground">{formatCurrency(instTotal)}</td>
-                                                            <td className="px-4 py-4 text-right">
-                                                                {instVariation !== null ? (
-                                                                    <span className={`font-medium ${instVariation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
-                                                                        {instVariation >= 0 ? "+" : ""}{formatAbbreviated(instVariation)}
-                                                                    </span>
-                                                                ) : (
-                                                                    <span className="text-slate-400 dark:text-slate-500">—</span>
-                                                                )}
-                                                            </td>
-                                                            <td className="px-4 py-4 text-right">
-                                                                {instVariationPct !== null ? (
-                                                                    <span className={`font-medium ${instVariationPct >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
-                                                                        {instVariationPct >= 0 ? "+" : ""}{formatPct(instVariationPct)}%
-                                                                    </span>
-                                                                ) : (
-                                                                    <span className="text-slate-400 dark:text-slate-500">—</span>
-                                                                )}
-                                                            </td>
-                                                            <td className="px-4 py-4 text-right text-slate-500 dark:text-slate-400">{formatPct(instWeightInClass)}%</td>
-                                                            <td className="px-4 py-4 text-right text-slate-500 dark:text-slate-400">{formatPct(instWeightInTotal)}%</td>
-                                                        </tr>
-                                                        {isInstExpanded && instExpandable && products.map(({ product, assets: prodAssets, total: prodTotal }) => {
-                                                            const productKey = `${instKey}-${product}`;
-                                                            const isProdExpanded = expandedProducts.has(productKey);
-                                                            const prodExpandable = isProductExpandable(prodAssets);
-                                                            const prodWeightInClass = classTotal > 0 ? (prodTotal / classTotal) * 100 : 0;
-                                                            const prodWeightInTotal = totalWealth > 0 ? (prodTotal / totalWealth) * 100 : 0;
-                                                            const { variation: prodVariation, variationPct: prodVariationPct } = calcGroupVariation(prodAssets);
-
-                                                            return (
-                                                                <React.Fragment key={productKey}>
-                                                                    <tr
-                                                                        className={`bg-slate-50/30 dark:bg-slate-900/20 transition-colors ${prodExpandable ? "cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50" : ""}`}
-                                                                        onClick={(e) => { e.stopPropagation(); prodExpandable && toggleProduct(productKey); }}
-                                                                    >
-                                                                        <td className="px-4 py-3 pl-12"></td>
-                                                                        <td className="px-4 py-3 font-medium text-foreground/90 text-xs">
-                                                                            <div className="flex items-center gap-2">
-                                                                                <span aria-hidden="true" className={`material-symbols-outlined text-[14px] text-slate-400 transition-transform shrink-0 ${prodExpandable ? "" : "invisible"}`} style={{ transform: isProdExpanded ? "rotate(90deg)" : "rotate(0deg)" }}>chevron_right</span>
-                                                                                <span className="truncate">{product}</span>
-                                                                                {prodExpandable && (
-                                                                                    <span className="text-[10px] text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-full font-bold">{prodAssets.length}</span>
-                                                                                )}
-                                                                            </div>
-                                                                        </td>
-                                                                        <td className="px-4 py-3 text-right font-medium text-foreground/90 text-xs">{formatCurrency(prodTotal)}</td>
-                                                                        <td className="px-4 py-3 text-right text-xs">
-                                                                            {prodVariation !== null ? (
-                                                                                <span className={`font-medium ${prodVariation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
-                                                                                    {prodVariation >= 0 ? "+" : ""}{formatAbbreviated(prodVariation)}
-                                                                                </span>
-                                                                            ) : (
-                                                                                <span className="text-slate-400 dark:text-slate-500">—</span>
-                                                                            )}
-                                                                        </td>
-                                                                        <td className="px-4 py-3 text-right text-xs">
-                                                                            {prodVariationPct !== null ? (
-                                                                                <span className={`font-medium ${prodVariationPct >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
-                                                                                    {prodVariationPct >= 0 ? "+" : ""}{formatPct(prodVariationPct)}%
-                                                                                </span>
-                                                                            ) : (
-                                                                                <span className="text-slate-400 dark:text-slate-500">—</span>
-                                                                            )}
-                                                                        </td>
-                                                                        <td className="px-4 py-3 text-right text-slate-400 dark:text-slate-500 text-xs">{formatPct(prodWeightInClass)}%</td>
-                                                                        <td className="px-4 py-3 text-right text-slate-400 dark:text-slate-500 text-xs">{formatPct(prodWeightInTotal)}%</td>
-                                                                    </tr>
-                                                                    {isProdExpanded && prodExpandable && prodAssets.map((asset, idx) => {
-                                                                        const weightInClass = classTotal > 0 ? (asset.Value / classTotal) * 100 : 0;
-                                                                        const weightInTotal = totalWealth > 0 ? (asset.Value / totalWealth) * 100 : 0;
-                                                                        const { variation, variationPct } = renderAssetVariation(asset);
-
-                                                                        return (
-                                                                            <tr key={`${productKey}-${asset.Asset}-${idx}`} className="bg-slate-50/50 dark:bg-slate-900/30 transition-colors group">
-                                                                                <td className="px-4 py-3 pl-16"></td>
-                                                                                <td className="px-4 py-3 font-medium text-foreground/80 text-xs">
-                                                                                    <div className="flex items-center gap-2 pl-4">
-                                                                                        <div className="size-5 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 text-[8px] font-bold shrink-0">
-                                                                                            {asset.Asset.charAt(0).toUpperCase()}
-                                                                                        </div>
-                                                                                        <span className="truncate">{asset.Asset}</span>
-                                                                                    </div>
-                                                                                </td>
-                                                                                <td className="px-4 py-3 text-right font-medium text-foreground/80 text-xs">{formatCurrency(asset.Value)}</td>
-                                                                                <td className="px-4 py-3 text-right text-xs">
-                                                                                    {variation !== null ? (
-                                                                                        <span className={`font-medium ${variation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
-                                                                                            {variation >= 0 ? "+" : ""}{formatAbbreviated(variation)}
-                                                                                        </span>
-                                                                                    ) : (
-                                                                                        <span className="text-slate-400 dark:text-slate-500">—</span>
-                                                                                    )}
-                                                                                </td>
-                                                                                <td className="px-4 py-3 text-right text-xs">
-                                                                                    {variationPct !== null ? (
-                                                                                        <span className={`font-medium ${variationPct >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
-                                                                                            {variationPct >= 0 ? "+" : ""}{formatPct(variationPct)}%
-                                                                                        </span>
-                                                                                    ) : (
-                                                                                        <span className="text-slate-400 dark:text-slate-500">—</span>
-                                                                                    )}
-                                                                                </td>
-                                                                                <td className="px-4 py-3 text-right text-slate-400 dark:text-slate-500 text-xs">{formatPct(weightInClass)}%</td>
-                                                                                <td className="px-4 py-3 text-right text-slate-400 dark:text-slate-500 text-xs">{formatPct(weightInTotal)}%</td>
-                                                                            </tr>
-                                                                        );
-                                                                    })}
-                                                                </React.Fragment>
-                                                            );
-                                                        })}
-                                                    </React.Fragment>
-                                                );
-                                            })}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        );
-                    })
-                )}
-
-                {/* Evolução por Instituição Section */}
+                {(view === "holdings" || showAll) && (<>
+                {/* By institution first: where the money is. */}
                 {sortedInstGrouped.length > 0 && (
-                    <div className="flex flex-col gap-4 md:gap-6 min-w-0 animate-in slide-in-from-bottom-5 fade-in duration-700 mt-4">
-                        <div className="flex items-center gap-4">
-                            <div className="h-px bg-border flex-1"></div>
-                            <h2 className="text-lg md:text-xl font-bold text-foreground text-center">{t("portfolio.evolutionByInstitution")}</h2>
-                            <div className="h-px bg-border flex-1"></div>
-                        </div>
-
+                    <div className="flex flex-col gap-4 md:gap-6 min-w-0 animate-in slide-in-from-bottom-5 fade-in duration-700">
                         <div className="min-w-0 rounded-xl bg-surface border border-border shadow-sm overflow-hidden">
                             <div className="px-4 sm:px-6 py-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-background/50">
                                 <div className="flex items-center gap-2">
@@ -1023,8 +691,376 @@ export default function Portfolio() {
                     </div>
                 )}
 
+
+                {sortedGrouped.length > 0 && <h2 className="text-lg md:text-xl font-bold text-foreground mt-2">{t("portfolio.byClass")}</h2>}
+                {Object.keys(grouped).length === 0 ? (
+                    <div className="text-center py-20 text-slate-500 border border-dashed border-border-light dark:border-border-dark rounded-xl">
+                        {t("portfolio.noAssets")}
+                    </div>
+                ) : (
+                    sortedGrouped.map(({ classification, assets, classTotal }) => {
+                        const classPercentage = totalWealth > 0 ? (classTotal / totalWealth) * 100 : 0;
+                        const prevClassTotal = prevClassTotals[classification] || 0;
+                        const classVariationPct = prevClassTotal > 0 ? ((classTotal - prevClassTotal) / prevClassTotal) * 100 : null;
+                        const classVariationAbs = prevClassTotal > 0 ? classTotal - prevClassTotal : (prevDateStr ? assets.reduce((sum, asset) => {
+                            const prev = getPrevValue(asset);
+                            return sum + (prev !== null ? asset.Value - prev : 0);
+                        }, 0) : null);
+
+                        const sortedInstitutions = buildInstitutionHierarchy(assets);
+                        const classStyle = getAssetClassStyle(classification, isDark);
+
+                        const renderAssetVariation = (asset: AssetEntry) => {
+                            const prevValue = getPrevValue(asset);
+                            const variation = prevValue !== null ? asset.Value - prevValue : null;
+                            const variationPct = prevValue !== null && prevValue !== 0 ? (variation! / prevValue) * 100 : null;
+                            return { prevValue, variation, variationPct };
+                        };
+
+                        const classOpen = showAll || openClasses.has(classification);
+                        return (
+                            <div key={classification} id={`class-${encodeURIComponent(classification)}`} className="scroll-mt-24 min-w-0 rounded-xl bg-surface border border-border shadow-sm overflow-hidden">
+                                <div
+                                    role="button"
+                                    tabIndex={0}
+                                    aria-expanded={classOpen}
+                                    onClick={() => toggleClass(classification)}
+                                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleClass(classification); } }}
+                                    className={`px-4 sm:px-6 pt-4 pb-3.5 bg-background/50 cursor-pointer hover:bg-background transition-colors ${classOpen ? "border-b border-border" : ""}`}
+                                >
+                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <span
+                                                className="flex size-10 shrink-0 items-center justify-center rounded-xl"
+                                                style={{ backgroundColor: `${classStyle.color}1f`, color: classStyle.color }}
+                                            >
+                                                <span className="material-symbols-outlined text-[22px]">{classStyle.icon}</span>
+                                            </span>
+                                            <span className={`material-symbols-outlined text-slate-400 transition-transform ${classOpen ? "rotate-90" : ""}`}>chevron_right</span>
+                                            <div className="min-w-0">
+                                                <h3 className="text-base sm:text-lg font-bold text-foreground leading-tight">{classification}</h3>
+                                                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                                    {t(sortedInstitutions.length === 1 ? "portfolio.oneInstitution" : "portfolio.nInstitutions", { count: sortedInstitutions.length })} · {t("portfolio.ofPortfolio", { pct: formatPct(classPercentage) })}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="flex shrink-0 items-center justify-between gap-2 sm:flex-col sm:items-end sm:gap-1">
+                                            <p className="text-lg sm:text-xl font-bold text-foreground tabular-nums leading-tight">{formatCurrency(classTotal)}</p>
+                                            {classVariationAbs !== null || classVariationPct !== null ? (
+                                                <span
+                                                    title={t("dashboard.vsLastMonth")}
+                                                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${(classVariationAbs ?? classVariationPct ?? 0) >= 0 ? "bg-green-500/10 text-green-600 dark:text-green-400" : "bg-red-500/10 text-red-600 dark:text-red-400"}`}
+                                                >
+                                                    <span className="material-symbols-outlined text-[14px]">{(classVariationAbs ?? classVariationPct ?? 0) >= 0 ? "arrow_upward" : "arrow_downward"}</span>
+                                                    {classVariationAbs !== null && <span>{classVariationAbs >= 0 ? "+" : ""}{formatAbbreviated(classVariationAbs)}</span>}
+                                                    {classVariationAbs !== null && classVariationPct !== null && <span className="opacity-50">·</span>}
+                                                    {classVariationPct !== null && <span>{classVariationPct >= 0 ? "+" : ""}{formatPct(classVariationPct)}%</span>}
+                                                    <span className="hidden sm:inline font-medium opacity-70">{t("dashboard.vsLastMonth")}</span>
+                                                </span>
+                                            ) : (
+                                                <span className="text-xs text-slate-400">—</span>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-border">
+                                        <div className="h-full rounded-full" style={{ width: `${Math.min(100, classPercentage)}%`, backgroundColor: classStyle.color }} />
+                                    </div>
+                                </div>
+                                {classOpen && (<>
+                                <div className="sm:hidden p-3 space-y-3">
+                                    {sortedInstitutions.map(({ institution, products, assets: instAssets, total: instTotal }) => {
+                                        const instKey = `${classification}-${institution}`;
+                                        const isInstExpanded = expandedInstitutions.has(instKey);
+                                        const instExpandable = isInstitutionExpandable(products, instAssets.length);
+                                        const instWeightInClass = classTotal > 0 ? (instTotal / classTotal) * 100 : 0;
+                                        const instWeightInTotal = totalWealth > 0 ? (instTotal / totalWealth) * 100 : 0;
+                                        const { variation: instVariation, variationPct: instVariationPct } = calcGroupVariation(instAssets);
+                                        const singleAsset = instAssets.length === 1 ? instAssets[0] : null;
+
+                                        return (
+                                            <div
+                                                key={instKey}
+                                                className={`rounded-xl border border-border bg-slate-50/80 dark:bg-slate-900/40 p-3.5 space-y-2.5 ${instExpandable ? "cursor-pointer active:bg-slate-100 dark:active:bg-slate-800/60" : ""}`}
+                                                onClick={() => instExpandable && toggleInstitution(instKey)}
+                                            >
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <div className="flex items-center gap-2 min-w-0">
+                                                        <span
+                                                                aria-hidden="true"
+                                                                className={`material-symbols-outlined text-[16px] text-slate-400 transition-transform shrink-0 ${instExpandable ? "" : "invisible"}`}
+                                                                style={{ transform: isInstExpanded ? "rotate(90deg)" : "rotate(0deg)" }}
+                                                            >chevron_right</span>
+                                                        <div className="size-8 rounded-full bg-primary/15 dark:bg-primary/20 flex items-center justify-center text-primary font-bold border border-primary/30 shadow-sm shrink-0 text-sm">
+                                                            {institution.charAt(0).toUpperCase()}
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <p className="text-sm font-semibold text-foreground truncate">{institution}</p>
+                                                            {!instExpandable && singleAsset ? (
+                                                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{singleAsset.Asset}</p>
+                                                            ) : !isInstExpanded ? (
+                                                                <p className="text-xs text-slate-500 dark:text-slate-400">{t("portfolio.nAssets", { count: instAssets.length })}</p>
+                                                            ) : null}
+                                                        </div>
+                                                    </div>
+                                                    <p className="text-base font-black text-foreground tabular-nums shrink-0">{formatCurrency(instTotal)}</p>
+                                                </div>
+                                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums">
+                                                    {instVariation !== null ? (
+                                                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 font-semibold ${instVariation >= 0 ? "bg-green-500/10 text-green-600 dark:text-green-400" : "bg-red-500/10 text-red-600 dark:text-red-400"}`}>
+                                                            {instVariation >= 0 ? "+" : ""}{formatAbbreviated(instVariation)}
+                                                            {instVariationPct !== null && ` (${instVariationPct >= 0 ? "+" : ""}${formatPct(instVariationPct)}%)`}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-slate-400 dark:text-slate-500">—</span>
+                                                    )}
+                                                    <span className="text-slate-500 dark:text-slate-400">{t("portfolio.ofCategory", { pct: formatPct(instWeightInClass) })}</span>
+                                                </div>
+                                                {isInstExpanded && instExpandable && (
+                                                    <div className="pt-2 border-t border-border/60 space-y-2" onClick={(e) => e.stopPropagation()}>
+                                                        {products.map(({ product, assets: prodAssets, total: prodTotal }) => {
+                                                            const productKey = `${instKey}-${product}`;
+                                                            const isProdExpanded = expandedProducts.has(productKey);
+                                                            const prodExpandable = isProductExpandable(prodAssets);
+                                                            const { variation: prodVariation, variationPct: prodVariationPct } = calcGroupVariation(prodAssets);
+
+                                                            return (
+                                                                <div key={productKey} className="space-y-1.5">
+                                                                    <div
+                                                                        className={`flex items-center justify-between gap-2 py-1.5 ${prodExpandable ? "cursor-pointer" : ""}`}
+                                                                        onClick={() => prodExpandable && toggleProduct(productKey)}
+                                                                    >
+                                                                        <div className="flex items-center gap-2 min-w-0">
+                                                                            <span
+                                                                                    aria-hidden="true"
+                                                                                    className={`material-symbols-outlined text-[14px] text-slate-400 transition-transform shrink-0 ${prodExpandable ? "" : "invisible"}`}
+                                                                                    style={{ transform: isProdExpanded ? "rotate(90deg)" : "rotate(0deg)" }}
+                                                                                >chevron_right</span>
+                                                                            <span className="text-sm font-semibold text-foreground/90 truncate">{product}</span>
+                                                                            {!prodExpandable && prodAssets[0]?.Asset && prodAssets[0].Asset !== product && (
+                                                                                <span className="text-[11px] text-slate-400 truncate">{prodAssets[0].Asset}</span>
+                                                                            )}
+                                                                        </div>
+                                                                        <div className="text-right shrink-0">
+                                                                            <p className="text-sm font-semibold text-foreground tabular-nums">{formatCurrency(prodTotal)}</p>
+                                                                            {prodVariation !== null && (
+                                                                                <p className={`text-[10px] tabular-nums ${prodVariation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
+                                                                                    {prodVariation >= 0 ? "+" : ""}{formatAbbreviated(prodVariation)}
+                                                                                    {prodVariationPct !== null && ` (${prodVariationPct >= 0 ? "+" : ""}${formatPct(prodVariationPct)}%)`}
+                                                                                </p>
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
+                                                                    {isProdExpanded && prodExpandable && prodAssets.map((asset, idx) => {
+                                                                        const { variation, variationPct } = renderAssetVariation(asset);
+                                                                        return (
+                                                                            <div key={`${productKey}-m-${asset.Asset}-${idx}`} className="flex items-center justify-between gap-2 py-1 pl-5">
+                                                                                <div className="flex items-center gap-2 min-w-0">
+                                                                                    <div className="size-5 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 text-[8px] font-bold shrink-0">
+                                                                                        {asset.Asset.charAt(0).toUpperCase()}
+                                                                                    </div>
+                                                                                    <span className="text-xs font-medium text-foreground/80 truncate">{asset.Asset}</span>
+                                                                                </div>
+                                                                                <div className="text-right shrink-0">
+                                                                                    <p className="text-xs font-semibold text-foreground tabular-nums">{formatCurrency(asset.Value)}</p>
+                                                                                    <p className="text-[10px] tabular-nums">
+                                                                                        {variation !== null ? (
+                                                                                            <span className={variation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}>
+                                                                                                {variation >= 0 ? "+" : ""}{formatAbbreviated(variation)}
+                                                                                                {variationPct !== null && ` (${variationPct >= 0 ? "+" : ""}${formatPct(variationPct)}%)`}
+                                                                                            </span>
+                                                                                        ) : (
+                                                                                            <span className="text-slate-400 dark:text-slate-500">—</span>
+                                                                                        )}
+                                                                                    </p>
+                                                                                </div>
+                                                                            </div>
+                                                                        );
+                                                                    })}
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                                <div className="hidden sm:block overflow-x-auto">
+                                    <table className="w-full min-w-[700px] text-left border-collapse table-fixed">
+                                        <thead>
+                                            <tr className="bg-surface text-[11px] sm:text-xs text-slate-500 font-semibold">
+                                                <th className="px-4 py-3 w-[20%] sm:w-[22%]">{t("portfolio.institution")}</th>
+                                                <th className="px-4 py-3 w-[18%] sm:w-[18%]">{t("portfolio.asset")}</th>
+                                                <th className="px-4 py-3 text-right w-[18%] sm:w-[15%]">{t("portfolio.currentValue")}</th>
+                                                <th className="px-4 py-3 text-right w-[14%] sm:w-[12%]">{t("portfolio.monthAbsVar")}</th>
+                                                <th className="px-4 py-3 text-right w-[10%] sm:w-[10%]">{t("portfolio.monthVar")}</th>
+                                                <th className="px-4 py-3 text-right w-[10%] sm:w-[12%]">{t("portfolio.weightInCategory")}</th>
+                                                <th className="px-4 py-3 text-right w-[10%] sm:w-[11%]">{t("portfolio.weightTotal")}</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-border text-xs sm:text-sm">
+                                            {sortedInstitutions.map(({ institution, products, assets: instAssets, total: instTotal }) => {
+                                                const instKey = `${classification}-${institution}`;
+                                                const isInstExpanded = expandedInstitutions.has(instKey);
+                                                const instExpandable = isInstitutionExpandable(products, instAssets.length);
+                                                const instWeightInClass = classTotal > 0 ? (instTotal / classTotal) * 100 : 0;
+                                                const instWeightInTotal = totalWealth > 0 ? (instTotal / totalWealth) * 100 : 0;
+                                                const { variation: instVariation, variationPct: instVariationPct } = calcGroupVariation(instAssets);
+                                                const singleAsset = instAssets.length === 1 ? instAssets[0] : null;
+
+                                                return (
+                                                    <React.Fragment key={instKey}>
+                                                        <tr
+                                                            className={`group transition-colors ${instExpandable ? "cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50" : ""}`}
+                                                            onClick={() => instExpandable && toggleInstitution(instKey)}
+                                                        >
+                                                            <td className="px-4 py-4 font-medium text-foreground">
+                                                                <div className="flex items-center gap-2 sm:gap-3">
+                                                                    <span aria-hidden="true" className={`material-symbols-outlined text-[16px] text-slate-400 transition-transform shrink-0 ${instExpandable ? "" : "invisible"}`} style={{ transform: isInstExpanded ? "rotate(90deg)" : "rotate(0deg)" }}>chevron_right</span>
+                                                                    <div className="size-6 sm:size-8 rounded-full bg-primary/15 dark:bg-primary/20 flex items-center justify-center text-primary font-bold border border-primary/30 shadow-sm shrink-0 text-[10px] sm:text-sm">
+                                                                        {institution.charAt(0).toUpperCase()}
+                                                                    </div>
+                                                                    <span className="truncate font-semibold">{institution}</span>
+                                                                    {instExpandable && (
+                                                                        <span className="text-[10px] text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-full font-bold">{instAssets.length}</span>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                            <td className="px-4 py-4 text-slate-400 dark:text-slate-500 text-xs">
+                                                                {!instExpandable && singleAsset
+                                                                    ? singleAsset.Asset
+                                                                    : instExpandable && !isInstExpanded
+                                                                        ? t("portfolio.nAssets", { count: instAssets.length })
+                                                                        : ""}
+                                                            </td>
+                                                            <td className="px-4 py-4 text-right font-medium text-foreground">{formatCurrency(instTotal)}</td>
+                                                            <td className="px-4 py-4 text-right">
+                                                                {instVariation !== null ? (
+                                                                    <span className={`font-medium ${instVariation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
+                                                                        {instVariation >= 0 ? "+" : ""}{formatAbbreviated(instVariation)}
+                                                                    </span>
+                                                                ) : (
+                                                                    <span className="text-slate-400 dark:text-slate-500">—</span>
+                                                                )}
+                                                            </td>
+                                                            <td className="px-4 py-4 text-right">
+                                                                {instVariationPct !== null ? (
+                                                                    <span className={`font-medium ${instVariationPct >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
+                                                                        {instVariationPct >= 0 ? "+" : ""}{formatPct(instVariationPct)}%
+                                                                    </span>
+                                                                ) : (
+                                                                    <span className="text-slate-400 dark:text-slate-500">—</span>
+                                                                )}
+                                                            </td>
+                                                            <td className="px-4 py-4 text-right text-slate-500 dark:text-slate-400">{formatPct(instWeightInClass)}%</td>
+                                                            <td className="px-4 py-4 text-right text-slate-500 dark:text-slate-400">{formatPct(instWeightInTotal)}%</td>
+                                                        </tr>
+                                                        {isInstExpanded && instExpandable && products.map(({ product, assets: prodAssets, total: prodTotal }) => {
+                                                            const productKey = `${instKey}-${product}`;
+                                                            const isProdExpanded = expandedProducts.has(productKey);
+                                                            const prodExpandable = isProductExpandable(prodAssets);
+                                                            const prodWeightInClass = classTotal > 0 ? (prodTotal / classTotal) * 100 : 0;
+                                                            const prodWeightInTotal = totalWealth > 0 ? (prodTotal / totalWealth) * 100 : 0;
+                                                            const { variation: prodVariation, variationPct: prodVariationPct } = calcGroupVariation(prodAssets);
+
+                                                            return (
+                                                                <React.Fragment key={productKey}>
+                                                                    <tr
+                                                                        className={`bg-slate-50/30 dark:bg-slate-900/20 transition-colors ${prodExpandable ? "cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50" : ""}`}
+                                                                        onClick={(e) => { e.stopPropagation(); prodExpandable && toggleProduct(productKey); }}
+                                                                    >
+                                                                        <td className="px-4 py-3 pl-12"></td>
+                                                                        <td className="px-4 py-3 font-medium text-foreground/90 text-xs">
+                                                                            <div className="flex items-center gap-2">
+                                                                                <span aria-hidden="true" className={`material-symbols-outlined text-[14px] text-slate-400 transition-transform shrink-0 ${prodExpandable ? "" : "invisible"}`} style={{ transform: isProdExpanded ? "rotate(90deg)" : "rotate(0deg)" }}>chevron_right</span>
+                                                                                <span className="truncate">{product}</span>
+                                                                                {prodExpandable && (
+                                                                                    <span className="text-[10px] text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-full font-bold">{prodAssets.length}</span>
+                                                                                )}
+                                                                            </div>
+                                                                        </td>
+                                                                        <td className="px-4 py-3 text-right font-medium text-foreground/90 text-xs">{formatCurrency(prodTotal)}</td>
+                                                                        <td className="px-4 py-3 text-right text-xs">
+                                                                            {prodVariation !== null ? (
+                                                                                <span className={`font-medium ${prodVariation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
+                                                                                    {prodVariation >= 0 ? "+" : ""}{formatAbbreviated(prodVariation)}
+                                                                                </span>
+                                                                            ) : (
+                                                                                <span className="text-slate-400 dark:text-slate-500">—</span>
+                                                                            )}
+                                                                        </td>
+                                                                        <td className="px-4 py-3 text-right text-xs">
+                                                                            {prodVariationPct !== null ? (
+                                                                                <span className={`font-medium ${prodVariationPct >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
+                                                                                    {prodVariationPct >= 0 ? "+" : ""}{formatPct(prodVariationPct)}%
+                                                                                </span>
+                                                                            ) : (
+                                                                                <span className="text-slate-400 dark:text-slate-500">—</span>
+                                                                            )}
+                                                                        </td>
+                                                                        <td className="px-4 py-3 text-right text-slate-400 dark:text-slate-500 text-xs">{formatPct(prodWeightInClass)}%</td>
+                                                                        <td className="px-4 py-3 text-right text-slate-400 dark:text-slate-500 text-xs">{formatPct(prodWeightInTotal)}%</td>
+                                                                    </tr>
+                                                                    {isProdExpanded && prodExpandable && prodAssets.map((asset, idx) => {
+                                                                        const weightInClass = classTotal > 0 ? (asset.Value / classTotal) * 100 : 0;
+                                                                        const weightInTotal = totalWealth > 0 ? (asset.Value / totalWealth) * 100 : 0;
+                                                                        const { variation, variationPct } = renderAssetVariation(asset);
+
+                                                                        return (
+                                                                            <tr key={`${productKey}-${asset.Asset}-${idx}`} className="bg-slate-50/50 dark:bg-slate-900/30 transition-colors group">
+                                                                                <td className="px-4 py-3 pl-16"></td>
+                                                                                <td className="px-4 py-3 font-medium text-foreground/80 text-xs">
+                                                                                    <div className="flex items-center gap-2 pl-4">
+                                                                                        <div className="size-5 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 text-[8px] font-bold shrink-0">
+                                                                                            {asset.Asset.charAt(0).toUpperCase()}
+                                                                                        </div>
+                                                                                        <span className="truncate">{asset.Asset}</span>
+                                                                                    </div>
+                                                                                </td>
+                                                                                <td className="px-4 py-3 text-right font-medium text-foreground/80 text-xs">{formatCurrency(asset.Value)}</td>
+                                                                                <td className="px-4 py-3 text-right text-xs">
+                                                                                    {variation !== null ? (
+                                                                                        <span className={`font-medium ${variation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
+                                                                                            {variation >= 0 ? "+" : ""}{formatAbbreviated(variation)}
+                                                                                        </span>
+                                                                                    ) : (
+                                                                                        <span className="text-slate-400 dark:text-slate-500">—</span>
+                                                                                    )}
+                                                                                </td>
+                                                                                <td className="px-4 py-3 text-right text-xs">
+                                                                                    {variationPct !== null ? (
+                                                                                        <span className={`font-medium ${variationPct >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
+                                                                                            {variationPct >= 0 ? "+" : ""}{formatPct(variationPct)}%
+                                                                                        </span>
+                                                                                    ) : (
+                                                                                        <span className="text-slate-400 dark:text-slate-500">—</span>
+                                                                                    )}
+                                                                                </td>
+                                                                                <td className="px-4 py-3 text-right text-slate-400 dark:text-slate-500 text-xs">{formatPct(weightInClass)}%</td>
+                                                                                <td className="px-4 py-3 text-right text-slate-400 dark:text-slate-500 text-xs">{formatPct(weightInTotal)}%</td>
+                                                                            </tr>
+                                                                        );
+                                                                    })}
+                                                                </React.Fragment>
+                                                            );
+                                                        })}
+                                                    </React.Fragment>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                </>)}
+                            </div>
+                        );
+                    })
+                )}
+                </>)}
+
+                {(view === "allocation" || showAll) && <PortfolioExtras view="allocation" />}
+
                 {/* Evolution Chart with Filters */}
-                {uniqueDates.length > 0 && (
+                {(view === "evolution" || showAll) && uniqueDates.length > 0 && (
                     <div className="min-w-0 rounded-xl bg-surface border border-border shadow-sm p-4 md:p-6 flex flex-col animate-in slide-in-from-bottom-6 fade-in duration-700">
                         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
                             <h3 className="text-lg font-bold text-foreground">{t("portfolio.evolutionChart")}</h3>
@@ -1076,6 +1112,7 @@ export default function Portfolio() {
                         </div>
                         <div
                             className="w-full h-[300px] relative cursor-crosshair select-none"
+                            style={{ touchAction: "pan-y" }}
                             {...portfolioBrush.containerHandlers}
                         >
                             {portfolioBrush.variation && (
@@ -1141,6 +1178,8 @@ export default function Portfolio() {
                         </div>
                     </div>
                 )}
+
+                {(view === "evolution" || showAll) && <PortfolioExtras view="evolution" />}
             </div>
         </div>
     );

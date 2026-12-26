@@ -65,12 +65,16 @@
     "asset": "Asset",
     "nAssets": "{count} assets",
     "evolutionByInstitution": "Evolution by Institution",
-    "institutionsSummary": "Summary by Institutions",
+    "institutionsSummary": "By institution",
     "composition": "Portfolio composition",
     "nInstitutions": "{count} institutions",
     "nTypes": "{count} asset types",
     "ofCategory": "{pct}% of category",
-    "oneInstitution": "1 institution"
+    "oneInstitution": "1 institution",
+    "byClass": "By asset class",
+    "tabHoldings": "Holdings",
+    "tabEvolution": "Evolution",
+    "tabAllocation": "Allocation"
   },
   "settings": {
     "title": "Settings",
@@ -405,7 +409,7 @@
   },
   "stocks": {
     "title": "Stocks",
-    "subtitle": "Which stocks are cheap and good today, and why. Brazil and the US, updated every business day. The analysis text is in Portuguese.",
+    "subtitle": "Which stocks are cheap and good today, and why. Brazil and the US, every business day.",
     "market": "Market",
     "marketBR": "Brazil",
     "marketUS": "US",
@@ -962,7 +966,8 @@
       "saved": "New money",
       "earned": "Return",
       "real": "Actual",
-      "plan": "Plan"
+      "plan": "Plan",
+      "dragHint": "Drag to measure the change"
     },
     "plan": {
       "title": "Plan",

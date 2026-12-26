@@ -14,7 +14,8 @@ const STOCKS = (process.env.NODE_ENV === "production" ? "/fin-dash-wkkai" : "") 
 const VERDICT_COLOR: Record<string, string> = { oportunidade: "#1baf7a", barata_risco: "#eb6834", boa_cara: "#2a78d6", neutra: "#94a3b8", evitar: "#64748b" };
 
 /** Portfolio page: what the money earned, target allocation, the stocks held as the screener sees them, and things outside brokers. */
-export default function PortfolioExtras() {
+/** The Net Worth cards that are not the holdings tables. `view` picks the tab they belong to. */
+export default function PortfolioExtras({ view }: { view: "evolution" | "allocation" }) {
     const { t, formatCompactCurrency, locale } = useTranslation();
     const money = useMoney();
     const pct = usePct();
@@ -43,6 +44,7 @@ export default function PortfolioExtras() {
 
     return (
         <div className="flex flex-col gap-4 md:gap-6">
+            {view === "evolution" && (
             <div className="grid gap-4 md:gap-6 lg:grid-cols-3">
                 <Card className="lg:col-span-2" title={t("hub.return.chartTitle")} subtitle={t("hub.return.chartSubtitle")}>
                     {!bars.length ? <p className="text-sm text-slate-500 dark:text-slate-400">{t("hub.return.empty")}</p> : (
@@ -71,7 +73,9 @@ export default function PortfolioExtras() {
                 </Card>
                 <ReturnCard h={h} />
             </div>
+            )}
 
+            {view === "allocation" && (<>
             <div id="alvo" className="grid gap-4 md:gap-6 lg:grid-cols-3 scroll-mt-24">
                 <AllocationCard
                     h={h}
@@ -104,7 +108,7 @@ export default function PortfolioExtras() {
             )}
 
             {held.length > 0 && (
-                <Card title={t("hub.stocks.title")} subtitle={t("hub.stocks.subtitle")} action={<Link href="/stocks" className="text-sm font-semibold text-primary hover:underline whitespace-nowrap">{t("hub.stocks.open")}</Link>}>
+                <Card title={t("hub.stocks.title")} subtitle={t("hub.stocks.subtitle")} action={<Link href="/stocks" className="tap text-sm font-semibold text-primary hover:underline whitespace-nowrap">{t("hub.stocks.open")}</Link>}>
                     <ul className="flex flex-col divide-y divide-border">
                         {held.map((s) => (
                             <li key={s.ticker} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 first:pt-0 last:pb-0 text-sm">
@@ -119,6 +123,7 @@ export default function PortfolioExtras() {
                     </ul>
                 </Card>
             )}
+            </>)}
         </div>
     );
 }

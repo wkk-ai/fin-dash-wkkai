@@ -32,7 +32,13 @@ export function useChartBrush<T>(data: T[], valueKey: keyof T, labelKey?: keyof 
             }
         };
         window.addEventListener("mouseup", handleMouseUp);
-        return () => window.removeEventListener("mouseup", handleMouseUp);
+        window.addEventListener("touchend", handleMouseUp);
+        window.addEventListener("touchcancel", handleMouseUp);
+        return () => {
+            window.removeEventListener("mouseup", handleMouseUp);
+            window.removeEventListener("touchend", handleMouseUp);
+            window.removeEventListener("touchcancel", handleMouseUp);
+        };
     }, [isDragging]);
 
     const onMouseDown = useCallback(() => {
@@ -66,6 +72,24 @@ export function useChartBrush<T>(data: T[], valueKey: keyof T, labelKey?: keyof 
         setActiveIndex(null);
     }, []);
 
+    // Phone: put a finger on the chart and slide. The chart only knows which point is under the finger once it
+    // moves, so the first point it reports becomes the reference.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const onTouchMove = useCallback((state: any) => {
+        const idx = toIndex(state?.activeTooltipIndex ?? state?.activeIndex, data.length);
+        if (idx === null) return;
+        setActiveIndex(idx);
+        setIsDragging(true);
+        setStartIndex((prev) => prev ?? idx);
+        setEndIndex(idx);
+    }, [data.length]);
+    const onTouchEnd = useCallback(() => {
+        setIsDragging(false);
+        setStartIndex(null);
+        setEndIndex(null);
+        setActiveIndex(null);
+    }, []);
+
     let variation: { absolute: number; percent: number; fromLabel: string; toLabel: string } | null = null;
     let selectionBounds: [number, number] | null = null;
 
@@ -90,6 +114,8 @@ export function useChartBrush<T>(data: T[], valueKey: keyof T, labelKey?: keyof 
             onMouseMove,
             onMouseLeave,
             onMouseUp,
+            onTouchMove,
+            onTouchEnd,
         },
         isDragging,
         selectionBounds,
