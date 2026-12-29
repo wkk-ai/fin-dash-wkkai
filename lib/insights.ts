@@ -85,6 +85,13 @@ export function parseBcbRates(rows: unknown): Record<string, number> {
     return out;
 }
 
+/** Today's dollar: the latest daily rate, or the last closed month when the daily one did not come. */
+export function latestUsd(r: UsdRates): number | null {
+    if (r.latest) return r.latest;
+    const months = Object.keys(r.monthly).sort();
+    return months.length ? r.monthly[months[months.length - 1]] : null;
+}
+
 /**
  * The dollar to use for a month. Each month is converted by its own closing dollar, so the line shows what the
  * money was worth in dollars at the time. A month after the last closed one uses today's rate; a gap uses the

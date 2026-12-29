@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { DEFAULT_PLAN } from "../lib/plan.ts";
 import type { PlanState } from "../lib/plan.ts";
-import { parseBcbRates, usdRate } from "../lib/insights.ts";
+import { latestUsd, parseBcbRates, usdRate } from "../lib/insights.ts";
 import {
     allocation, closingStatus, compound, extraChoice, guessColumns, monthlyReturns, nextContribution, ownerSplit, parseBcbSeries, parseGenericCsv,
     planBudgets, planTrack, recurringChanges, reserveStatus, runScenario, tickerOf, upcomingBills, versusIndex,
@@ -101,5 +101,9 @@ assert.equal(usdRate(rates, "2030-04"), 6);
 assert.equal(usdRate({ ...rates, latest: null }, "2030-04"), 4);
 assert.equal(usdRate(rates, "2029-12"), null);
 assert.equal(usdRate({ monthly: {}, latest: null }, "2030-01"), null);
+// Today's dollar: the daily rate, else the last closed month, else nothing.
+assert.equal(latestUsd(rates), 6);
+assert.equal(latestUsd({ ...rates, latest: null }), 4);
+assert.equal(latestUsd({ monthly: {}, latest: null }), null);
 
 console.log("insights: all checks passed");

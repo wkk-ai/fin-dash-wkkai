@@ -945,7 +945,8 @@
       "col": "Scenario",
       "left": "Left per month",
       "lowest": "Lowest cash"
-    }
+    },
+    "usdNote": "Fields in reais. Results at today's dollar."
   },
   "hub": {
     "title": "Summary",
@@ -968,7 +969,8 @@
       "real": "Actual",
       "plan": "Plan",
       "dragHint": "Drag to measure the change",
-      "dollar": "Dollar in the month"
+      "dollar": "Dollar in the month",
+      "dollarToday": "Dollar today"
     },
     "plan": {
       "title": "Plan",
@@ -1110,6 +1112,11 @@
   "currency": {
     "label": "Currency",
     "brlHint": "In reais",
-    "usdHint": "In dollars: each month at that month's closing dollar (PTAX, Brazil's central bank)"
+    "usdHint": "In dollars, at today's dollar (PTAX, Brazil's central bank)",
+    "historyLabel": "Dollar for past months",
+    "today": "Today's dollar",
+    "month": "Each month's dollar",
+    "todayHint": "Every month at today's dollar",
+    "monthHint": "Each month at its own closing dollar"
   }
 }

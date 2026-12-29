@@ -50,8 +50,8 @@
    Do instead: any address built by hand gets the `/fin-dash-wkkai` prefix in production; grep for `src = ` and `fetch("/` after adding one.
 7. **[2026-12-26] Text links 16 to 24px tall on phone.**
    Do instead: add the `tap` class (bigger touch area on touch screens, same look).
-9. **[2026-12-29] Dollar view (R$ / US$ switch on Home and Net Worth).**
-   Do instead: values stay in reais in the database; `useCurrency()` converts for display only, each month by its own closing dollar (central bank series 3696; open month = series 1). No rates = no switch, never a guessed rate. Never save converted rows. Cash flow and Plan stay in reais.
+9. **[2026-12-29] Dollar view: the R$ / US$ switch is global (top bar), not per page.** He asked for it right after it shipped inside two pages.
+   Do instead: a way of looking at the whole dashboard (currency, valuation) goes in the top bar and reaches every screen with money. The shared formatters (`useTranslation().formatCurrency`, `formatCompactCurrency`, `useMoney`) convert at today's dollar by themselves. Screens with history (Home net worth card, Net Worth page) convert their own numbers with `useCurrency().toUsd(value, month)` and print with `formatUsd`: never hand an already converted number to the shared formatters (it would be divided twice), and pass `alreadyConverted = true` to `niceTicks`. The "today's dollar / month's dollar" choice (`UsdHistoryToggle`) shows only in dollars and only where there is history. Typing screens (closing, settings, the Add window through `ReaisOnly`) stay in reais. Database stays in reais; no rates = no switch.
 8. **[2026-12-26] After many rounds of fixes he asked for a full review.**
    Do instead: after the third round of corrections on the same app, run the whole sweep unasked (every screen, 9 widths, both themes, English and Portuguese, every control) and list what was found.
 

@@ -10,6 +10,8 @@ import { useTranslation } from "@/lib/i18n";
 import { useLanguage, type LangCode } from "@/lib/language-context";
 import { useAuth } from "./AuthProvider";
 import ValuationToggle from "./ValuationToggle";
+import CurrencyToggle from "./CurrencyToggle";
+import { ReaisOnly } from "@/lib/currency-context";
 
 type StartAt = "intent" | "ai" | "update" | "csv-portfolio";
 
@@ -135,6 +137,7 @@ export default function Header() {
                     <div className={cn(!showValuation && "invisible")} aria-hidden={!showValuation}>
                         <ValuationToggle />
                     </div>
+                    <CurrencyToggle />
 
                     <button
                         onClick={() => { setEntryStartAt("intent"); setIsModalOpen(true); }}
@@ -230,6 +233,7 @@ export default function Header() {
             </nav>
 
             {isModalOpen && (
+                <ReaisOnly>
                 <NewEntryModal
                     startAt={entryStartAt}
                     initialCsv={readerCsv}
@@ -239,6 +243,7 @@ export default function Header() {
                         setReaderCsv(undefined);
                     }}
                 />
+                </ReaisOnly>
             )}
         </>
     );

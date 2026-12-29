@@ -945,7 +945,8 @@
       "col": "Escenario",
       "left": "Sobrante al mes",
       "lowest": "Caja mínima"
-    }
+    },
+    "usdNote": "Campos en reales. Resultados al dólar de hoy."
   },
   "hub": {
     "title": "Resumen",
@@ -968,7 +969,8 @@
       "real": "Real",
       "plan": "Plan",
       "dragHint": "Arrastra para medir la variación",
-      "dollar": "Dólar en el mes"
+      "dollar": "Dólar en el mes",
+      "dollarToday": "Dólar hoy"
     },
     "plan": {
       "title": "Plan",
@@ -1110,6 +1112,11 @@
   "currency": {
     "label": "Moneda",
     "brlHint": "En reales",
-    "usdHint": "En dólares: cada mes al dólar de cierre de ese mes (PTAX, Banco Central de Brasil)"
+    "usdHint": "En dólares, al dólar de hoy (PTAX, Banco Central de Brasil)",
+    "historyLabel": "Dólar del historial",
+    "today": "Dólar de hoy",
+    "month": "Dólar del mes",
+    "todayHint": "Todos los meses al dólar de hoy",
+    "monthHint": "Cada mes al dólar de cierre de ese mes"
   }
 }

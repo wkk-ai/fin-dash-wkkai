@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { useLanguage } from "./language-context";
+import { useDollarToday } from "./currency-context";
 
 export type Locale = "pt-BR" | "en-US" | "es-ES";
 
@@ -31,12 +32,14 @@ export function useTranslation() {
         [messages]
     );
 
+    // All values are stored in reais. With the dollar view on, amounts are shown at today's dollar.
+    const dollar = useDollarToday();
+
     const formatCurrency = useCallback(
-        (value: number) => {
-            // All values are stored in reais: the language only changes number formatting, never the currency.
-            return new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" }).format(value);
-        },
-        [locale]
+        (value: number) => dollar
+            ? new Intl.NumberFormat(locale, { style: "currency", currency: "USD" }).format(value / dollar)
+            : new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" }).format(value),
+        [locale, dollar]
     );
 
     /** Short money label for chart axes and donut centres, e.g. "R$ 750 mil", "R$ 1,2 mi". */
@@ -44,11 +47,11 @@ export function useTranslation() {
         (value: number) =>
             new Intl.NumberFormat(locale, {
                 style: "currency",
-                currency: "BRL",
+                currency: dollar ? "USD" : "BRL",
                 notation: "compact",
-                maximumFractionDigits: Math.abs(value) >= 1_000_000 ? 1 : 0,
-            }).format(value),
-        [locale]
+                maximumFractionDigits: Math.abs(dollar ? value / dollar : value) >= 1_000_000 ? 1 : 0,
+            }).format(dollar ? value / dollar : value),
+        [locale, dollar]
     );
 
     return { t, locale, formatCurrency, formatCompactCurrency };
