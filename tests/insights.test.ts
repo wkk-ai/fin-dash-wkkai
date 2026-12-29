@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { DEFAULT_PLAN } from "../lib/plan.ts";
 import type { PlanState } from "../lib/plan.ts";
+import { parseBcbRates, usdRate } from "../lib/insights.ts";
 import {
     allocation, closingStatus, compound, extraChoice, guessColumns, monthlyReturns, nextContribution, ownerSplit, parseBcbSeries, parseGenericCsv,
     planBudgets, planTrack, recurringChanges, reserveStatus, runScenario, tickerOf, upcomingBills, versusIndex,
@@ -89,5 +90,16 @@ const g = parseGenericCsv(csv, map, "Meu Banco");
 assert.equal(g.length, 2); near(g[0].value, -12.5); near(g[1].value, 3000); assert.equal(g[0].source, "outro_meu_banco"); assert.equal(g[1].kind, "income");
 const g2 = parseGenericCsv("date,title,amount\n2030-03-05,Loja 1/3,40.00\n", { date: 0, description: 1, value: 2, spendPositive: true }, "X");
 near(g2[0].value, -40); assert.equal(g2[0].installmentTotal, 3); assert.equal(g2[0].source, "outro_x_cartao");
+
+// Dollar view (made-up rates): each month by its own closing dollar; an open month uses today's rate;
+// a gap uses the month before; nothing to go by gives null (never a guessed rate).
+const rates = { monthly: parseBcbRates([{ data: "01/01/2030", valor: "5.0000" }, { data: "01/03/2030", valor: "4,0000" }, { data: "x", valor: "9" }]), latest: 6 };
+assert.deepEqual(rates.monthly, { "2030-01": 5, "2030-03": 4 });
+assert.equal(usdRate(rates, "2030-01"), 5);
+assert.equal(usdRate(rates, "2030-02"), 5);
+assert.equal(usdRate(rates, "2030-04"), 6);
+assert.equal(usdRate({ ...rates, latest: null }, "2030-04"), 4);
+assert.equal(usdRate(rates, "2029-12"), null);
+assert.equal(usdRate({ monthly: {}, latest: null }, "2030-01"), null);
 
 console.log("insights: all checks passed");

@@ -967,7 +967,8 @@
       "earned": "Return",
       "real": "Actual",
       "plan": "Plan",
-      "dragHint": "Drag to measure the change"
+      "dragHint": "Drag to measure the change",
+      "dollar": "Dollar in the month"
     },
     "plan": {
       "title": "Plan",
@@ -1105,5 +1106,10 @@
     "overwriteHint": "Deletes what is in the period and saves these lines.",
     "importing": "Importing...",
     "confirm": "Import"
+  },
+  "currency": {
+    "label": "Currency",
+    "brlHint": "In reais",
+    "usdHint": "In dollars: each month at that month's closing dollar (PTAX, Brazil's central bank)"
   }
 }

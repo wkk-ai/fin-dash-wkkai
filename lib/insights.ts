@@ -68,6 +68,37 @@ export function versusIndex(returns: MonthReturn[], index: IndexPoint[]): { mont
     return { months: both.length, mine: compound(both.map((r) => r.pct)), index: compound(both.map((r) => map[r.month])) };
 }
 
+// ─── Dollar view ───────────────────────────────────────────────────
+
+/** Month-end dollar in reais per month ("2026-11" → 5.55), plus today's rate for a month the central bank has not closed yet. */
+export interface UsdRates { monthly: Record<string, number>; latest: number | null }
+
+/** Rows of a central bank rate series ({ data: "01/11/2026", valor: "5.5501" }) as month → rate. */
+export function parseBcbRates(rows: unknown): Record<string, number> {
+    const out: Record<string, number> = {};
+    if (!Array.isArray(rows)) return out;
+    for (const r of rows) {
+        const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String((r as { data?: string }).data ?? ""));
+        const v = Number(String((r as { valor?: string }).valor ?? "").replace(",", "."));
+        if (m && Number.isFinite(v) && v > 0) out[`${m[3]}-${m[2]}`] = v;
+    }
+    return out;
+}
+
+/**
+ * The dollar to use for a month. Each month is converted by its own closing dollar, so the line shows what the
+ * money was worth in dollars at the time. A month after the last closed one uses today's rate; a gap uses the
+ * closest month before it. Null when there is nothing to go by: never guess a rate.
+ */
+export function usdRate(r: UsdRates, month: string): number | null {
+    if (r.monthly[month]) return r.monthly[month];
+    const months = Object.keys(r.monthly).sort();
+    if (!months.length) return r.latest;
+    if (month > months[months.length - 1]) return r.latest ?? r.monthly[months[months.length - 1]];
+    const before = months.filter((m) => m < month).pop();
+    return before ? r.monthly[before] : null;
+}
+
 // ─── Allocation ────────────────────────────────────────────────────
 
 export interface Slice { name: string; value: number; pct: number }

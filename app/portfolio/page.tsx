@@ -12,6 +12,8 @@ import { AreaChart, Area, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveCo
 import { useChartBrush } from "@/lib/useChartBrush";
 import { fetchNetWorth } from "@/lib/supabase-data";
 import { applyValuation, useValuation } from "@/lib/valuation-context";
+import { useCurrency } from "@/lib/currency-context";
+import CurrencyToggle from "@/components/CurrencyToggle";
 import { getAssetClassStyle, byAssetClassOrder } from "@/lib/asset-classes";
 
 type ProductGroup = { product: string; assets: AssetEntry[]; total: number };
@@ -49,11 +51,15 @@ const isInstitutionExpandable = (products: ProductGroup[], assetCount: number) =
 const isProductExpandable = (assets: AssetEntry[]) => assets.length > 1;
 
 export default function Portfolio() {
-    const { t, formatCurrency, formatCompactCurrency, locale } = useTranslation();
+    const { t, formatCurrency: formatReais, formatCompactCurrency: formatReaisCompact, locale } = useTranslation();
+    // Dollar view: every holding divided by the closing dollar of its own month; everything below adds up from there.
+    const fx = useCurrency();
+    const formatCurrency = fx.usd ? (v: number) => fx.formatUsd(v) : formatReais;
+    const formatCompactCurrency = fx.usd ? fx.formatUsdCompact : formatReaisCompact;
     const { resolvedTheme } = useTheme();
     const { mode } = useValuation();
     const [rawData, setData] = useState<AssetEntry[]>([]);
-    const data = useMemo(() => applyValuation(rawData, mode), [rawData, mode]);
+    const data = useMemo(() => fx.convertEntries(applyValuation(rawData, mode)), [rawData, mode, fx]);
     const [filterClassification, setFilterClassification] = useState<string>("");
     const [filterInstitution, setFilterInstitution] = useState<string>("");
     const [filterProductType, setFilterProductType] = useState<string>("");
@@ -337,12 +343,16 @@ export default function Portfolio() {
             {/* Header Section */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 animate-in slide-in-from-bottom-2 fade-in duration-500">
                 <div className="min-w-0">
-                    <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("portfolio.title")}</h1>
+                    <div className="flex items-center justify-between gap-3">
+                        <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("portfolio.title")}</h1>
+                        <CurrencyToggle className="md:hidden" />
+                    </div>
                     <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">
                         {t("portfolio.subtitle", { date: formatSnapshotDate(currentDateStr, locale) })}
                     </p>
                 </div>
                 <div className="flex flex-row items-stretch gap-3 w-full md:w-auto md:items-center md:gap-4">
+                    <CurrencyToggle className="hidden md:flex" />
                     {allDates.length > 0 && (
                         <div className="relative flex items-center shrink-0">
                             <select

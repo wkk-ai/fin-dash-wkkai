@@ -7,6 +7,8 @@ import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { compound } from "@/lib/insights";
 import { useChartBrush } from "@/lib/useChartBrush";
+import { useCurrency } from "@/lib/currency-context";
+import CurrencyToggle from "@/components/CurrencyToggle";
 import { Card, ChartTooltip, monthLabel, monthLabelTitle, niceTicks, prettyName, useFlowColors } from "@/components/flow/ui";
 import { useMoney } from "@/components/plan/ui";
 import { useDuration } from "@/components/plan/Overview";
@@ -47,14 +49,26 @@ const Empty = ({ children }: { children: ReactNode }) => <p className="text-sm t
 
 export function WealthCard({ h, className }: { h: Hub; className?: string }) {
     const { t, formatCompactCurrency, locale } = useTranslation();
-    const money = useMoney();
+    const reais = useMoney();
     const pct = usePct();
     const c = useFlowColors();
-    const last = h.snapshots[h.snapshots.length - 1];
-    const delta = h.prev ? last.value - h.prev.value : null;
-    const ret = h.returns.find((r) => r.month === last.month) || null;
+    // Dollar view: each month divided by that month's closing dollar. The plan line and the "saved / earned"
+    // split are in reais (and the future dollar is unknown), so they give way to the dollar of the month.
+    const fx = useCurrency();
+    const inUsd = fx.usd ? h.snapshots.flatMap((s) => { const v = fx.toUsd(s.value, s.month); return v == null ? [] : [{ ...s, value: v }]; }) : [];
+    const usd = inUsd.length > 0;
+    const snapshots = usd ? inUsd : h.snapshots;
+    const money = usd ? (v: number) => fx.formatUsd(Math.round(v) || 0, 0) : reais;
+    const compact = usd ? fx.formatUsdCompact : formatCompactCurrency;
+    const last = snapshots[snapshots.length - 1];
+    const prev = snapshots.length > 1 ? snapshots[snapshots.length - 2] : null;
+    const delta = prev ? last.value - prev.value : null;
+    const ret = usd ? null : h.returns.find((r) => r.month === last.month) || null;
+    const dollar = usd ? fx.rate(last.month) : null;
+    const dollarBefore = usd && prev ? fx.rate(prev.month) : null;
+    const goods = usd ? fx.toUsd(h.goods, last.month) ?? 0 : h.goods;
     const expected = Object.fromEntries(h.track.map((p) => [p.month, p.expected]));
-    const data = h.snapshots.slice(-36).map((s) => ({ month: s.month, value: s.value, plan: h.track.length > 1 ? expected[s.month] ?? null : null }));
+    const data = snapshots.slice(-36).map((s) => ({ month: s.month, value: s.value, plan: !usd && h.track.length > 1 ? expected[s.month] ?? null : null }));
     const values = data.flatMap((p) => [p.value, p.plan ?? p.value]);
     const ticks = niceTicks(Math.min(...values) * 0.98, Math.max(...values), 4);
     // Click and drag (or slide a finger) between two months to read the change between them.
@@ -64,9 +78,12 @@ export function WealthCard({ h, className }: { h: Hub; className?: string }) {
         <Card className={className}>
             <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 mb-4">
                 <div>
-                    <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{t("hub.wealth.title", { month: monthLabel(last.month, locale) })}</p>
+                    <div className="flex items-center gap-3">
+                        <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{t("hub.wealth.title", { month: monthLabel(last.month, locale) })}</p>
+                        <CurrencyToggle />
+                    </div>
                     <p className="text-3xl md:text-4xl font-bold tracking-tight text-foreground tabular-nums mt-1">{money(last.value)}</p>
-                    {h.goods > 0 && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t("hub.wealth.withGoods", { v: money(last.value + h.goods), goods: money(h.goods) })}</p>}
+                    {goods > 0 && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t("hub.wealth.withGoods", { v: money(last.value + goods), goods: money(goods) })}</p>}
                 </div>
                 {delta != null && (
                     <dl className="flex gap-6 text-sm">
@@ -74,6 +91,15 @@ export function WealthCard({ h, className }: { h: Hub; className?: string }) {
                             <dt className="text-xs text-slate-500 dark:text-slate-400">{t("hub.wealth.month")}</dt>
                             <dd className={cn("font-bold tabular-nums", delta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-500")}>{delta >= 0 ? "+" : "−"}{money(Math.abs(delta))}</dd>
                         </div>
+                        {dollar && (
+                            <div>
+                                <dt className="text-xs text-slate-500 dark:text-slate-400">{t("hub.wealth.dollar")}</dt>
+                                <dd className="font-bold tabular-nums text-foreground">
+                                    {new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" }).format(dollar)}
+                                    {dollarBefore ? <span className="font-medium text-slate-500 dark:text-slate-400"> ({pct(dollar / dollarBefore - 1, 1, true)})</span> : null}
+                                </dd>
+                            </div>
+                        )}
                         {ret && (
                             <>
                                 <div>
@@ -110,7 +136,7 @@ export function WealthCard({ h, className }: { h: Hub; className?: string }) {
                         </defs>
                         <CartesianGrid stroke={c.grid} strokeDasharray="3 3" vertical={false} />
                         <XAxis dataKey="month" tick={{ fill: c.axis, fontSize: 11 }} tickLine={false} axisLine={false} interval="equidistantPreserveStart" minTickGap={28} tickFormatter={(m) => monthLabel(m, locale, "short")} />
-                        <YAxis ticks={ticks} domain={[ticks[0], ticks[ticks.length - 1]]} tick={{ fill: c.axis, fontSize: 11 }} tickLine={false} axisLine={false} width={62} tickFormatter={(v) => formatCompactCurrency(v)} />
+                        <YAxis ticks={ticks} domain={[ticks[0], ticks[ticks.length - 1]]} tick={{ fill: c.axis, fontSize: 11 }} tickLine={false} axisLine={false} width={usd ? 78 : 62} tickFormatter={(v) => compact(v)} />
                         <Tooltip content={({ active, payload, label }) => !brush.isDragging && active && payload?.length ? (
                             <ChartTooltip title={monthLabel(String(label), locale)} rows={payload.filter((p) => p.value != null).map((p) => ({ label: p.dataKey === "plan" ? t("hub.wealth.plan") : t("hub.wealth.real"), value: money(Number(p.value)), color: p.dataKey === "plan" ? c.categorical[3] : c.invest }))} />
                         ) : null} />

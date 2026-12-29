@@ -50,6 +50,8 @@
    Do instead: any address built by hand gets the `/fin-dash-wkkai` prefix in production; grep for `src = ` and `fetch("/` after adding one.
 7. **[2026-12-26] Text links 16 to 24px tall on phone.**
    Do instead: add the `tap` class (bigger touch area on touch screens, same look).
+9. **[2026-12-29] Dollar view (R$ / US$ switch on Home and Net Worth).**
+   Do instead: values stay in reais in the database; `useCurrency()` converts for display only, each month by its own closing dollar (central bank series 3696; open month = series 1). No rates = no switch, never a guessed rate. Never save converted rows. Cash flow and Plan stay in reais.
 8. **[2026-12-26] After many rounds of fixes he asked for a full review.**
    Do instead: after the third round of corrections on the same app, run the whole sweep unasked (every screen, 9 widths, both themes, English and Portuguese, every control) and list what was found.
 

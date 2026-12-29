@@ -967,7 +967,8 @@
       "earned": "Rendeu",
       "real": "Real",
       "plan": "Plano",
-      "dragHint": "Arraste para medir a variação"
+      "dragHint": "Arraste para medir a variação",
+      "dollar": "Dólar no mês"
     },
     "plan": {
       "title": "Plano",
@@ -1105,5 +1106,10 @@
     "overwriteHint": "Apaga o que há no período e grava estas linhas.",
     "importing": "Importando...",
     "confirm": "Importar"
+  },
+  "currency": {
+    "label": "Moeda",
+    "brlHint": "Em reais",
+    "usdHint": "Em dólares: cada mês pelo dólar de fechamento daquele mês (PTAX, Banco Central)"
   }
 }

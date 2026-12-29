@@ -6,6 +6,7 @@ import { LanguageProvider } from "@/lib/language-context";
 import DocumentTitle from "@/components/DocumentTitle";
 import AuthProvider from "@/components/AuthProvider";
 import { ValuationProvider } from "@/lib/valuation-context";
+import { CurrencyProvider } from "@/lib/currency-context";
 
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
 
@@ -54,9 +55,11 @@ export default function RootLayout({
           <LanguageProvider>
             <DocumentTitle />
             <ValuationProvider>
-              <AuthProvider>
-                {children}
-              </AuthProvider>
+              <CurrencyProvider>
+                <AuthProvider>
+                  {children}
+                </AuthProvider>
+              </CurrencyProvider>
             </ValuationProvider>
           </LanguageProvider>
         </ThemeProvider>

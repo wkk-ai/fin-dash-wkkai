@@ -967,7 +967,8 @@
       "earned": "Rindió",
       "real": "Real",
       "plan": "Plan",
-      "dragHint": "Arrastra para medir la variación"
+      "dragHint": "Arrastra para medir la variación",
+      "dollar": "Dólar en el mes"
     },
     "plan": {
       "title": "Plan",
@@ -1105,5 +1106,10 @@
     "overwriteHint": "Borra lo del período y guarda estas líneas.",
     "importing": "Importando...",
     "confirm": "Importar"
+  },
+  "currency": {
+    "label": "Moneda",
+    "brlHint": "En reales",
+    "usdHint": "En dólares: cada mes al dólar de cierre de ese mes (PTAX, Banco Central de Brasil)"
   }
 }
