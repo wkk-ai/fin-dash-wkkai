@@ -1117,6 +1117,8 @@
     "today": "Dólar de hoje",
     "month": "Dólar do mês",
     "todayHint": "Todos os meses pelo dólar de hoje",
-    "monthHint": "Cada mês pelo dólar de fechamento daquele mês"
+    "monthHint": "Cada mês pelo dólar de fechamento daquele mês",
+    "todayShort": "Dólar hoje",
+    "monthShort": "do mês"
   }
 }

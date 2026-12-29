@@ -346,14 +346,14 @@ export default function Portfolio() {
                 <div className="min-w-0">
                     <div className="flex items-center justify-between gap-3">
                         <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("portfolio.title")}</h1>
-                        <UsdHistoryToggle className="md:hidden" />
+                        <UsdHistoryToggle className="md:hidden" reserve />
                     </div>
                     <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">
                         {t("portfolio.subtitle", { date: formatSnapshotDate(currentDateStr, locale) })}
                     </p>
                 </div>
                 <div className="flex flex-row items-stretch gap-3 w-full md:w-auto md:items-center md:gap-4">
-                    <UsdHistoryToggle className="hidden md:flex" />
+                    <UsdHistoryToggle className="hidden md:flex" reserve />
                     {allDates.length > 0 && (
                         <div className="relative flex items-center shrink-0">
                             <select

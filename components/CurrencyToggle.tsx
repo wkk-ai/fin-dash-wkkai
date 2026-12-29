@@ -34,19 +34,21 @@ export default function CurrencyToggle() {
  * Next to anything with a history, and only in the dollar view: every month at today's dollar (same shape as
  * in reais) or each month at its own closing dollar (what it was worth in dollars at the time).
  */
-export function UsdHistoryToggle({ className }: { className?: string }) {
+export function UsdHistoryToggle({ className, reserve }: { className?: string; reserve?: boolean }) {
     const { t } = useTranslation();
-    const { usd, history, setHistory } = useCurrency();
-    if (!usd) return null;
-    const options: { value: UsdHistory; label: string; hint: string }[] = [
-        { value: "today", label: t("currency.today"), hint: t("currency.todayHint") },
-        { value: "month", label: t("currency.month"), hint: t("currency.monthHint") },
+    const { usd, history, setHistory, available, applies } = useCurrency();
+    // `reserve`: keep its place (hidden) while in reais, so nothing jumps when dollars are switched on.
+    if (!usd && !(reserve && available && applies)) return null;
+    const options: { value: UsdHistory; label: string; short: string; hint: string }[] = [
+        { value: "today", label: t("currency.today"), short: t("currency.todayShort"), hint: t("currency.todayHint") },
+        { value: "month", label: t("currency.month"), short: t("currency.monthShort"), hint: t("currency.monthHint") },
     ];
     return (
-        <div role="radiogroup" aria-label={t("currency.historyLabel")} className={cn(group, className)}>
+        <div role="radiogroup" aria-label={t("currency.historyLabel")} aria-hidden={!usd} className={cn(group, className, !usd && "invisible")}>
             {options.map((o) => (
-                <button key={o.value} type="button" role="radio" aria-checked={history === o.value} title={o.hint} onClick={() => setHistory(o.value)} className={item(history === o.value)}>
-                    {o.label}
+                <button key={o.value} type="button" role="radio" tabIndex={usd ? 0 : -1} aria-checked={history === o.value} title={o.hint} onClick={() => setHistory(o.value)} className={item(history === o.value)}>
+                    <span className="sm:hidden">{o.short}</span>
+                    <span className="hidden sm:inline">{o.label}</span>
                 </button>
             ))}
         </div>

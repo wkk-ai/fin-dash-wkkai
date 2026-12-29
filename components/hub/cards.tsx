@@ -79,12 +79,21 @@ export function WealthCard({ h, className }: { h: Hub; className?: string }) {
     const span = brush.selectionBounds;
     return (
         <Card className={className}>
+            {/* Own row, with its place kept on wide screens, so the numbers below do not move when dollars are switched on. */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{t("hub.wealth.title", { month: monthLabel(last.month, locale) })}</p>
+                <UsdHistoryToggle className="hidden sm:flex" reserve />
+                <UsdHistoryToggle className="sm:hidden" />
+                {dollar && (
+                    <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                        {t(byMonth ? "hub.wealth.dollar" : "hub.wealth.dollarToday")}{" "}
+                        <span className="font-bold text-foreground">{new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" }).format(dollar)}</span>
+                        {dollarBefore ? ` (${pct(dollar / dollarBefore - 1, 1, true)})` : null}
+                    </p>
+                )}
+            </div>
             <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 mb-4">
                 <div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                        <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{t("hub.wealth.title", { month: monthLabel(last.month, locale) })}</p>
-                        <UsdHistoryToggle />
-                    </div>
                     <p className="text-3xl md:text-4xl font-bold tracking-tight text-foreground tabular-nums mt-1">{money(last.value)}</p>
                     {goods > 0 && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t("hub.wealth.withGoods", { v: money(last.value + goods), goods: money(goods) })}</p>}
                 </div>
@@ -94,15 +103,6 @@ export function WealthCard({ h, className }: { h: Hub; className?: string }) {
                             <dt className="text-xs text-slate-500 dark:text-slate-400">{t("hub.wealth.month")}</dt>
                             <dd className={cn("font-bold tabular-nums", delta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-500")}>{delta >= 0 ? "+" : "−"}{money(Math.abs(delta))}</dd>
                         </div>
-                        {dollar && (
-                            <div>
-                                <dt className="text-xs text-slate-500 dark:text-slate-400">{t(byMonth ? "hub.wealth.dollar" : "hub.wealth.dollarToday")}</dt>
-                                <dd className="font-bold tabular-nums text-foreground">
-                                    {new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" }).format(dollar)}
-                                    {dollarBefore ? <span className="font-medium text-slate-500 dark:text-slate-400"> ({pct(dollar / dollarBefore - 1, 1, true)})</span> : null}
-                                </dd>
-                            </div>
-                        )}
                         {ret && (
                             <>
                                 <div>

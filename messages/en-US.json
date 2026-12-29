@@ -1117,6 +1117,8 @@
     "today": "Today's dollar",
     "month": "Each month's dollar",
     "todayHint": "Every month at today's dollar",
-    "monthHint": "Each month at its own closing dollar"
+    "monthHint": "Each month at its own closing dollar",
+    "todayShort": "$ today",
+    "monthShort": "by month"
   }
 }
