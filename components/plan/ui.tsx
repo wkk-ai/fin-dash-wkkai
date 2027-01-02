@@ -1,6 +1,6 @@
 "use client";
 
-import { useDollarToday } from "@/lib/currency-context";
+import { moneyText, useMoneyView } from "@/lib/currency-context";
 import { ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n";
 import { cn, parseFormattedNumber, type Locale } from "@/lib/utils";
@@ -9,9 +9,8 @@ import { PlanRow, rowSrc } from "@/lib/plan";
 /** Money without cents: plan numbers are round by nature. */
 export function useMoney() {
     const { locale } = useTranslation();
-    // Stored in reais; with the dollar view on, shown at today's dollar.
-    const dollar = useDollarToday();
-    return (v: number) => new Intl.NumberFormat(locale, { style: "currency", currency: dollar ? "USD" : "BRL", maximumFractionDigits: 0 }).format(Math.round(dollar ? v / dollar : v) || 0);
+    const { code, rate, hidden } = useMoneyView();
+    return (v: number) => moneyText(locale, code, Math.round(v / rate) || 0, hidden, { maximumFractionDigits: 0 });
 }
 
 export const inputClass = "w-full h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground tabular-nums focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary";

@@ -969,7 +969,7 @@
       "left": "Left per month",
       "lowest": "Lowest cash"
     },
-    "usdNote": "Fields in reais. Results at today's dollar."
+    "fxNote": "Fields in reais. Results at today's rate ({c})."
   },
   "hub": {
     "title": "Summary",
@@ -991,9 +991,7 @@
       "earned": "Return",
       "real": "Actual",
       "plan": "Plan",
-      "dragHint": "Drag to measure the change",
-      "dollar": "Dollar in the month",
-      "dollarToday": "Dollar today"
+      "dragHint": "Drag to measure the change"
     },
     "plan": {
       "title": "Plan",
@@ -1129,15 +1127,23 @@
   },
   "currency": {
     "label": "Currency",
-    "brlHint": "In reais",
-    "usdHint": "In dollars, at today's dollar (PTAX, Brazil's central bank)",
-    "historyLabel": "Dollar for past months",
-    "today": "Today's dollar",
-    "month": "Each month's dollar",
-    "todayHint": "Every month at today's dollar",
-    "monthHint": "Each month at its own closing dollar",
-    "todayShort": "$ today",
-    "monthShort": "by month"
+    "BRL": "In reais",
+    "hint": "{c} on {d}: {v}. Source: Brazil's central bank",
+    "missing": "No rate from the central bank right now",
+    "historyLabel": "Rate for past months",
+    "today": "{c} today",
+    "month": "{c} each month",
+    "todayHint": "Every month at today's rate",
+    "monthHint": "Each month at its own closing rate",
+    "todayShort": "{c} today",
+    "monthShort": "each month",
+    "name": {
+      "BRL": "Real",
+      "USD": "Dollar",
+      "GBP": "Pound"
+    },
+    "hide": "Hide values",
+    "show": "Show values"
   },
   "write": {
     "question": "How to save",
@@ -1149,5 +1155,18 @@
     "newMonth": "new month: {a} ({an} assets)",
     "moreMonths": "and {n} earlier months",
     "leaving": "Leaving the month ({n}): {list}"
+  },
+  "health": {
+    "title": "Data health",
+    "closing": "Last closing",
+    "statements": "Statements",
+    "account": "account",
+    "card": "card",
+    "stocks": "Stocks",
+    "loading": "Checking…",
+    "ok": "Up to date",
+    "late": "Late",
+    "failed": "No answer",
+    "empty": "No data"
   }
 }

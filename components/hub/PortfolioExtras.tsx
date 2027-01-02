@@ -5,12 +5,12 @@ import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useTranslation } from "@/lib/i18n";
 import { StockInfo, tickerOf } from "@/lib/insights";
+import { fetchStockFile } from "@/lib/stocks-data";
 import { Card, ChartTooltip, monthLabel, niceTicks, useFlowColors } from "@/components/flow/ui";
 import { Field, NumInput, useMoney } from "@/components/plan/ui";
 import { AllocationCard, ReturnCard, usePct } from "./cards";
 import { useHub } from "./useHub";
 
-const STOCKS = (process.env.NODE_ENV === "production" ? "/fin-dash-wkkai" : "") + "/stocks/data/stocks.json";
 const VERDICT_COLOR: Record<string, string> = { oportunidade: "#1baf7a", barata_risco: "#eb6834", boa_cara: "#2a78d6", neutra: "#94a3b8", evitar: "#64748b" };
 
 /** Portfolio page: what the money earned, target allocation, the stocks held as the screener sees them, and things outside brokers. */
@@ -27,9 +27,9 @@ export default function PortfolioExtras({ view }: { view: "evolution" | "allocat
     const mayHoldStocks = useMemo(() => h.entries.some((a) => /\b[A-Z]{4}\d{1,2}\b/.test((a.Asset || "").toUpperCase())), [h.entries]);
     useEffect(() => {
         if (!mayHoldStocks || stocks) return;
-        fetch(STOCKS).then((r) => (r.ok ? r.json() : [])).then((list: StockInfo[]) => {
+        fetchStockFile<StockInfo[]>("stocks.json").then((list) => {
             setStocks(Object.fromEntries((Array.isArray(list) ? list : []).map((s) => [s.ticker, { ticker: s.ticker, name: s.name, verdict: s.verdict, final_score: s.final_score }])));
-        }).catch(() => setStocks({}));
+        });
     }, [mayHoldStocks, stocks]);
 
     if (h.loading || !h.snapshots.length) return null;

@@ -68,10 +68,10 @@ export function versusIndex(returns: MonthReturn[], index: IndexPoint[]): { mont
     return { months: both.length, mine: compound(both.map((r) => r.pct)), index: compound(both.map((r) => map[r.month])) };
 }
 
-// ─── Dollar view ───────────────────────────────────────────────────
+// ─── Other currencies ──────────────────────────────────────────────
 
-/** Month-end dollar in reais per month ("2026-11" → 5.55), plus today's rate for a month the central bank has not closed yet. */
-export interface UsdRates { monthly: Record<string, number>; latest: number | null }
+/** Month-end price of a currency in reais ("2026-11" → 5.55), plus the latest daily rate and its day ("2026-12-31"). */
+export interface FxRates { monthly: Record<string, number>; latest: number | null; date?: string | null }
 
 /** Rows of a central bank rate series ({ data: "01/11/2026", valor: "5.5501" }) as month → rate. */
 export function parseBcbRates(rows: unknown): Record<string, number> {
@@ -85,19 +85,19 @@ export function parseBcbRates(rows: unknown): Record<string, number> {
     return out;
 }
 
-/** Today's dollar: the latest daily rate, or the last closed month when the daily one did not come. */
-export function latestUsd(r: UsdRates): number | null {
+/** Today's rate: the latest daily rate, or the last closed month when the daily one did not come. */
+export function latestRate(r: FxRates): number | null {
     if (r.latest) return r.latest;
     const months = Object.keys(r.monthly).sort();
     return months.length ? r.monthly[months[months.length - 1]] : null;
 }
 
 /**
- * The dollar to use for a month. Each month is converted by its own closing dollar, so the line shows what the
- * money was worth in dollars at the time. A month after the last closed one uses today's rate; a gap uses the
+ * The rate to use for a month. Each month is converted by its own closing rate, so the line shows what the
+ * money was worth in that currency at the time. A month after the last closed one uses today's rate; a gap uses the
  * closest month before it. Null when there is nothing to go by: never guess a rate.
  */
-export function usdRate(r: UsdRates, month: string): number | null {
+export function monthRate(r: FxRates, month: string): number | null {
     if (r.monthly[month]) return r.monthly[month];
     const months = Object.keys(r.monthly).sort();
     if (!months.length) return r.latest;

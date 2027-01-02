@@ -15,7 +15,7 @@ import Sources from "@/components/plan/Sources";
 
 export default function PlanPage() {
     const { t, formatCompactCurrency } = useTranslation();
-    const { usd } = useCurrency();
+    const fx = useCurrency();
     const data = useHub();
     // Tab from the link (?tab=spending), kept in the address without adding history entries.
     // The first paint is the loading spinner on server and browser alike, so reading the address here is safe.
@@ -54,7 +54,7 @@ export default function PlanPage() {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
                 <div>
                     <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("plan.title", { target: formatCompactCurrency(data.plan.target) })}</h1>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{usd ? t("plan.usdNote") : t("plan.subtitle")}</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{fx.foreign ? t("plan.fxNote", { c: t(`currency.name.${fx.currency}`).toLowerCase() }) : t("plan.subtitle")}</p>
                 </div>
                 <p className={`flex items-center gap-1.5 text-xs font-semibold min-h-5 ${save === "error" ? "text-red-500" : "text-slate-500 dark:text-slate-400"}`} aria-live="polite">
                     {save !== "idle" && <span className="material-symbols-outlined text-[16px]">{save === "saving" ? "sync" : save === "saved" ? "cloud_done" : "error"}</span>}
