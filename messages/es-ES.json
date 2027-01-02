@@ -74,7 +74,11 @@
     "byClass": "Por clase de activo",
     "tabHoldings": "Posiciones",
     "tabEvolution": "Evolución",
-    "tabAllocation": "Asignación"
+    "tabAllocation": "Asignación",
+    "country": "País",
+    "allCountries": "Todos",
+    "countryChartOnly": "El rendimiento de abajo muestra toda la cartera.",
+    "countryWhole": "El objetivo usa toda la cartera."
   },
   "settings": {
     "title": "Configuración",
@@ -370,7 +374,7 @@
       "closeHint": "La app lee las capturas de los bancos y revisa los totales.",
       "dropWorth": "CSV o JSON de patrimonio",
       "dropMoves": "CSV o JSON de movimientos",
-      "colsWorth": "Columnas: Date, Classification, Institution, ProductType, Asset, Value",
+      "colsWorth": "Columnas: Date, Classification, Institution, ProductType, Asset, Value. Opcionales: Currency (BRL, GBP, USD) y Country (BR, GB, US). Value va en la moneda del activo",
       "colsMoves": "Columnas: Date, Description, Category, Type, Value"
     },
     "fromReader": "{n} líneas del lector de capturas. Revisa e importa.",
@@ -392,7 +396,10 @@
     "askExists": "{asset} ya está en {month} con {before}. Guardar cambia el valor a {after}.",
     "askBlank": "{n} activos en blanco no entran en {month} y el total queda sin ellos: {list}",
     "noCurve": "Guardado. {n} bonos sin valor a vencimiento este mes: cierra con capturas para calcularlo.",
-    "keptCurve": "Guardado. El valor a vencimiento de {n} bonos quedó como estaba."
+    "keptCurve": "Guardado. El valor a vencimiento de {n} bonos quedó como estaba.",
+    "worth": "Vale {v}. {c} a {rate}",
+    "errRate": "Sin cotización del Banco Central para {c}. Inténtalo más tarde.",
+    "fValueIn": "Valor ({s})"
   },
   "filters": {
     "thisWeek": "Esta Semana",
@@ -991,7 +998,9 @@
       "earned": "Rindió",
       "real": "Real",
       "plan": "Plan",
-      "dragHint": "Arrastra para medir la variación"
+      "dragHint": "Arrastra para medir la variación",
+      "fx": "Cambio",
+      "fxHint": "Cuánto cambió solo por la cotización"
     },
     "plan": {
       "title": "Plan",
@@ -1168,5 +1177,31 @@
     "late": "Atrasado",
     "failed": "No respondió",
     "empty": "Sin datos"
+  },
+  "country": {
+    "BR": "Brasil",
+    "GB": "Reino Unido",
+    "US": "EE. UU."
+  },
+  "history": {
+    "title": "Últimos cambios",
+    "hint": "Se guardan 90 días",
+    "net_worth": "Patrimonio",
+    "movements": "Movimientos",
+    "budgets": "Metas",
+    "INSERT": "nuevas: {n}",
+    "UPDATE": "cambiadas: {n}",
+    "DELETE": "quitadas: {n}",
+    "undo": "Deshacer",
+    "undone": "Deshecho",
+    "isUndo": "Deshizo otro cambio",
+    "empty": "Nada cambió en los últimos 90 días.",
+    "error": "El historial no cargó.",
+    "confirm": "La app vuelve a como estaba antes de este cambio. Puedes rehacerlo después.",
+    "done": "Cambio deshecho",
+    "changedSince": "Algunas líneas cambiaron después. Deshaz antes el cambio más nuevo.",
+    "failed": "No se pudo deshacer. Nada cambió.",
+    "more": "Y {n} más",
+    "details": "Ver qué cambió"
   }
 }

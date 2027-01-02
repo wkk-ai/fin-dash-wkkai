@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FormattedNumberInput } from "@/components/FormattedNumberInput";
 import { CustomCombobox } from "@/components/CustomCombobox";
-import { AssetEntry, MovementEntry } from "@/types/database";
+import { AssetEntry, CountryCode, HoldingCurrency, MovementEntry } from "@/types/database";
+import { moneyText, useCurrency } from "@/lib/currency-context";
+import { COINS, COUNTRIES, coinOf, countryOf, homeOf, ownAmount, priceOf, priceRows, symbolOf } from "@/lib/holding-currency";
 import {
   fetchSettings as fetchSettingsData,
   fetchNetWorth,
@@ -47,11 +49,45 @@ type AssetDraft = {
   Institution: string;
   ProductType: string;
   Asset: string;
+  Currency: HoldingCurrency;
+  Country: CountryCode;
+  /** In the holding's own currency, like prevValue. */
   Value: number;
   prevValue?: number;
 };
 
 type AssetRelations = ReturnType<typeof buildAssetRelations>;
+
+/** Currency and country this asset already has (the newest row with its name; the bank decides between two). */
+function moneyOfAsset(history: AssetEntry[], institution: string, asset: string): { Currency: HoldingCurrency; Country: CountryCode } {
+  const same = history.filter((h) => h.Asset === asset).sort((a, b) => (monthKeyFromDbDate(a.Date) < monthKeyFromDbDate(b.Date) ? 1 : -1));
+  const hit = same.find((h) => h.Institution === institution) ?? same[0];
+  return hit ? { Currency: coinOf(hit), Country: countryOf(hit) } : { Currency: "BRL", Country: "BR" };
+}
+
+/** Currency and country of a holding, and what the amount is worth in reais. Picking the currency suggests the country. */
+function MoneyPicker({ row, onChange, note }: { row: { Currency: HoldingCurrency; Country: CountryCode }; onChange: (p: { Currency?: HoldingCurrency; Country?: CountryCode }) => void; note: string }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="space-y-1.5">
+          <span className={labelClass}>{t("currency.label")}</span>
+          <select value={row.Currency} onChange={(e) => { const c = e.target.value as HoldingCurrency; onChange({ Currency: c, Country: homeOf(c) }); }} className={fieldClass}>
+            {COINS.map((c) => <option key={c.code} value={c.code}>{`${c.symbol} ${t(`currency.name.${c.code}`)}`}</option>)}
+          </select>
+        </label>
+        <label className="space-y-1.5">
+          <span className={labelClass}>{t("portfolio.country")}</span>
+          <select value={row.Country} onChange={(e) => onChange({ Country: e.target.value as CountryCode })} className={fieldClass}>
+            {COUNTRIES.map((c) => <option key={c} value={c}>{t(`country.${c}`)}</option>)}
+          </select>
+        </label>
+      </div>
+      {note && <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">{note}</p>}
+    </>
+  );
+}
 
 function assetEntryKey(row: {
   Classification: string;
@@ -132,6 +168,7 @@ const labelClass =
 
 export default function NewEntryModal({ onClose, startAt = "intent", initialCsv }: Props) {
   const { t, formatCurrency, locale } = useTranslation();
+  const { rates, hidden } = useCurrency();
 
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
@@ -178,6 +215,8 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
     ProductType: "",
     Asset: "",
     Value: 0,
+    Currency: "BRL" as HoldingCurrency,
+    Country: "BR" as CountryCode,
   });
 
   // Update / batch portfolio
@@ -254,6 +293,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
           ProductType: mem.productType || "",
           Asset: mem.asset || "",
           Value: 0,
+          ...moneyOfAsset(netWorth, mem.institution || "", mem.asset || ""),
         });
         setSingleMovement({
           Description: "",
@@ -287,14 +327,18 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
       Institution: base.Institution || base.Asset,
       ProductType: base.ProductType || base.Asset,
       Asset: base.Asset,
-      Value: cur ? cur.Value : 0,
-      prevValue: prev?.Value,
+      Currency: coinOf(base),
+      Country: countryOf(base),
+      Value: cur ? ownAmount(cur) : 0,
+      prevValue: prev && ownAmount(prev),
     });
     const drafts = existing.map((cur) => card(cur, cur, prevLeft.get(assetEntryKey(cur))?.shift()));
     prevLeft.forEach((rows) => rows.forEach((prev) => drafts.push(card(prev, undefined, prev))));
-    if (drafts.length === 0) drafts.push({ id: newRowId(), Classification: "", Institution: "", ProductType: "", Asset: "", Value: 0 });
-    drafts.sort((a, b) => (b.prevValue || b.Value || 0) - (a.prevValue || a.Value || 0));
+    if (drafts.length === 0) drafts.push({ id: newRowId(), Classification: "", Institution: "", ProductType: "", Asset: "", Currency: "BRL", Country: "BR", Value: 0 });
+    const inReais = (r: AssetDraft, v?: number) => (v || 0) * (priceOf(rates, r.Currency, monthKeyFromDbDate(target)) ?? 1);
+    drafts.sort((a, b) => inReais(b, b.prevValue || b.Value) - inReais(a, a.prevValue || a.Value));
     setAssetDrafts(drafts);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- rates only order the list: a late answer must not wipe what was typed
   }, [dataReady, history, selectedYear, selectedMonth]);
 
   useEffect(() => {
@@ -372,15 +416,23 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
   const targetMonthKey = monthKeyFromDbDate(targetDateDb);
 
   /** The rows the current tab would save. */
-  const rowsToSave = useMemo<AssetEntry[]>(() => {
+  const { rows: rowsToSave, missing: missingRates } = useMemo(() => {
+    const typed = ((): AssetEntry[] => {
     if (portfolioMode === "csv") return csvAssets.map((r) => ({ ...r, Date: normalizeDbDateToMonthStart(r.Date || targetDateDb) }));
     if (portfolioMode === "single") {
-      return [{ Date: targetDateDb, Classification: singleAsset.Classification, Institution: singleAsset.Institution, ProductType: singleAsset.ProductType || singleAsset.Asset, Asset: singleAsset.Asset, Value: singleAsset.Value }];
+      return [{ Date: targetDateDb, Classification: singleAsset.Classification, Institution: singleAsset.Institution, ProductType: singleAsset.ProductType || singleAsset.Asset, Asset: singleAsset.Asset, Value: singleAsset.Value, Currency: singleAsset.Currency, Country: singleAsset.Country }];
     }
     return assetDrafts.filter((r) => r.Value !== 0).map((r) => ({
-      Id: r.rowId, Date: targetDateDb, Classification: r.Classification, Institution: r.Institution, ProductType: r.ProductType || r.Asset, Asset: r.Asset, Value: r.Value,
+      Id: r.rowId, Date: targetDateDb, Classification: r.Classification, Institution: r.Institution, ProductType: r.ProductType || r.Asset, Asset: r.Asset, Value: r.Value, Currency: r.Currency, Country: r.Country,
     }));
-  }, [portfolioMode, csvAssets, singleAsset, assetDrafts, targetDateDb]);
+    })();
+    // A saved amount that was not touched keeps the rate it was saved with.
+    const kept = typed.map((r) => {
+      const was = r.Id ? history.find((h) => h.Id === r.Id) : undefined;
+      return was && r.Currency !== "BRL" && coinOf(was) === r.Currency && was.ValueLocal === r.Value ? { ...r, Value: was.Value, ValueLocal: was.ValueLocal } : r;
+    });
+    return priceRows(kept, rates);
+  }, [portfolioMode, csvAssets, singleAsset, assetDrafts, targetDateDb, history, rates]);
   const mode: WriteMode = portfolioMode === "single" ? "merge" : writeMode;
   const impact = useMemo(
     () => (portfolioMode === "single" ? [] : planNetWorthWrite(history, rowsToSave, mode).months),
@@ -392,6 +444,14 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setAsk(null);
   }, [rowsToSave, mode]);
+
+  /** What the typed amount is worth in reais, and at which rate. */
+  const rateNote = (r: { Currency: HoldingCurrency; Value: number }) => {
+    if (r.Currency === "BRL") return "";
+    const price = priceOf(rates, r.Currency, targetMonthKey);
+    if (!price) return t("entry.errRate", { c: t(`currency.name.${r.Currency}`) });
+    return t("entry.worth", { v: formatCurrency(r.Value * price), c: t(`currency.name.${r.Currency}`), rate: new Intl.NumberFormat(locale, { style: "currency", currency: "BRL", maximumFractionDigits: 4 }).format(price) });
+  };
 
   const isPortfolio = intent === "patrimonio";
   const isIncome = movimentacaoType === "Income";
@@ -475,6 +535,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
       if (portfolioMode === "update" && rows.length === 0) return setError(t("entry.errUpdateValues"));
       if (portfolioMode === "batch" && rows.length === 0) return setError(t("entry.errBatchValues"));
       if (portfolioMode !== "csv" && rows.some((r) => !r.Asset || !r.Institution || !r.Classification)) return setError(t("entry.errFillAssetFields"));
+      if (missingRates.length) return setError(t("entry.errRate", { c: missingRates.map((c) => t(`currency.name.${c}`)).join(", ") }));
       if (portfolioMode === "single" && !rows[0].Value) return setError(t("entry.errValue"));
 
       // Always compared with the database as it is now, not with what was read when the window opened.
@@ -614,6 +675,8 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
         Institution: loadEntryMemory().institution || "",
         ProductType: loadEntryMemory().productType || "",
         Asset: "",
+        Currency: "BRL",
+        Country: "BR",
         Value: 0,
       },
     ]);
@@ -804,7 +867,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                 {portfolioMode === "single" && (
                   <div className="space-y-4">
                     <div className="space-y-1.5">
-                      <label className={labelClass}>{t("entry.fValue")}</label>
+                      <label className={labelClass}>{t("entry.fValueIn", { s: symbolOf(singleAsset.Currency) })}</label>
                       <FormattedNumberInput
                         value={singleAsset.Value}
                         onChange={(n) => setSingleAsset((p) => ({ ...p, Value: n }))}
@@ -812,6 +875,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                         className={`${fieldClass} text-2xl font-bold`}
                         showSpinner={false}
                       />
+                      <MoneyPicker row={singleAsset} onChange={(p) => setSingleAsset((r) => ({ ...r, ...p }))} note={rateNote(singleAsset)} />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
@@ -890,6 +954,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                             ...p,
                             Asset: val,
                             Classification: guessClass || p.Classification,
+                            ...(history.some((h) => h.Asset === val) ? moneyOfAsset(history, p.Institution, val) : {}),
                           }));
                         }}
                         placeholder={t("entry.exAsset")}
@@ -938,7 +1003,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                                 onChange={(val) =>
                                   setAssetDrafts((rows) =>
                                     rows.map((r) =>
-                                      r.id === row.id ? { ...r, Asset: val } : r
+                                      r.id === row.id ? { ...r, Asset: val, ...(history.some((h) => h.Asset === val) ? moneyOfAsset(history, r.Institution, val) : {}) } : r
                                     )
                                   )
                                 }
@@ -1030,7 +1095,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                                 {row.prevValue != null && (
                                   <p className="text-[11px] text-slate-400 mt-1">
                                     {t("entry.beforeLabel", {
-                                      amount: formatCurrency(row.prevValue),
+                                      amount: moneyText(locale, row.Currency, row.prevValue, hidden),
                                       date: lastSnapshotLabel || "—",
                                     })}
                                   </p>
@@ -1059,10 +1124,15 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                               rows.map((r) => (r.id === row.id ? { ...r, Value: n } : r))
                             )
                           }
-                          placeholder={t("entry.newValue")}
+                          placeholder={row.Currency === "BRL" ? t("entry.newValue") : `${t("entry.newValue")} (${symbolOf(row.Currency)})`}
                           className={`${fieldClass} font-semibold`}
                           showSpinner={false}
                         />
+                        {portfolioMode === "batch" ? (
+                          <MoneyPicker row={row} onChange={(p) => setAssetDrafts((rows) => rows.map((r) => (r.id === row.id ? { ...r, ...p } : r)))} note={rateNote(row)} />
+                        ) : (
+                          row.Currency !== "BRL" && <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">{rateNote(row)}</p>
+                        )}
                       </div>
                     );
                     })}
@@ -1098,7 +1168,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                               {r.Asset}
                               <span className="text-slate-400"> · {r.Institution}</span>
                             </span>
-                            <span className="font-semibold shrink-0">{formatCurrency(r.Value)}</span>
+                            <span className="font-semibold shrink-0">{moneyText(locale, coinOf(r), r.ValueLocal ?? r.Value, hidden)}</span>
                           </div>
                         ))}
                       </div>

@@ -23,7 +23,7 @@ export default function MonthReport({ h }: { h: Hub }) {
     const rows: { label: string; value: string; tone?: "good" | "bad" }[] = [
         { label: t("hub.report.worth"), value: money(last.value) },
         ...(delta != null ? [{ label: t("hub.report.change"), value: `${delta >= 0 ? "+" : "−"}${money(Math.abs(delta))}`, tone: delta >= 0 ? "good" as const : "bad" as const }] : []),
-        ...(ret ? [{ label: t("hub.wealth.saved"), value: money(ret.newMoney) }, { label: t("hub.wealth.earned"), value: `${money(ret.gain)} (${pct(ret.pct, 2, true)})` }] : []),
+        ...(ret ? [{ label: t("hub.wealth.saved"), value: money(ret.newMoney) }, { label: t("hub.wealth.earned"), value: `${money(ret.gain)} (${pct(h.prev ? ret.gain / h.prev.value : null, 2, true)})` }, ...(ret.fx ? [{ label: t("hub.wealth.fx"), value: money(ret.fx) }] : [])] : []),
         ...(s.income > 0 ? [
             { label: t("flow.kpi.income"), value: money(s.income) },
             { label: t("flow.kpi.consumption"), value: money(s.consumption) },

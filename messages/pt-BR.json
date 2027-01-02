@@ -74,7 +74,11 @@
     "byClass": "Por classe de ativo",
     "tabHoldings": "Posições",
     "tabEvolution": "Evolução",
-    "tabAllocation": "Alocação"
+    "tabAllocation": "Alocação",
+    "country": "País",
+    "allCountries": "Todos",
+    "countryChartOnly": "O rendimento abaixo mostra a carteira inteira.",
+    "countryWhole": "O alvo usa a carteira inteira."
   },
   "settings": {
     "title": "Configurações",
@@ -370,7 +374,7 @@
       "closeHint": "O app lê os prints dos bancos e confere os totais.",
       "dropWorth": "CSV ou JSON de patrimônio",
       "dropMoves": "CSV ou JSON de lançamentos",
-      "colsWorth": "Colunas: Date, Classification, Institution, ProductType, Asset, Value",
+      "colsWorth": "Colunas: Date, Classification, Institution, ProductType, Asset, Value. Opcionais: Currency (BRL, GBP, USD) e Country (BR, GB, US). Value vai na moeda do ativo",
       "colsMoves": "Colunas: Date, Description, Category, Type, Value"
     },
     "fromReader": "{n} linhas do leitor de prints. Confira e importe.",
@@ -392,7 +396,10 @@
     "askExists": "{asset} já está em {month} com {before}. Salvar troca o valor para {after}.",
     "askBlank": "{n} ativos em branco não entram em {month}, e o total fica sem eles: {list}",
     "noCurve": "Salvo. {n} títulos sem valor na curva neste mês: feche com os prints para calcular.",
-    "keptCurve": "Salvo. O valor na curva de {n} títulos ficou como estava."
+    "keptCurve": "Salvo. O valor na curva de {n} títulos ficou como estava.",
+    "worth": "Vale {v}. {c} a {rate}",
+    "errRate": "Sem cotação do Banco Central para {c}. Tente de novo mais tarde.",
+    "fValueIn": "Valor ({s})"
   },
   "filters": {
     "thisWeek": "Esta Semana",
@@ -991,7 +998,9 @@
       "earned": "Rendeu",
       "real": "Real",
       "plan": "Plano",
-      "dragHint": "Arraste para medir a variação"
+      "dragHint": "Arraste para medir a variação",
+      "fx": "Câmbio",
+      "fxHint": "O quanto mudou só por causa da cotação"
     },
     "plan": {
       "title": "Plano",
@@ -1168,5 +1177,31 @@
     "late": "Atrasado",
     "failed": "Não respondeu",
     "empty": "Sem dados"
+  },
+  "country": {
+    "BR": "Brasil",
+    "GB": "Reino Unido",
+    "US": "EUA"
+  },
+  "history": {
+    "title": "Últimas mudanças",
+    "hint": "Guardadas por 90 dias",
+    "net_worth": "Patrimônio",
+    "movements": "Lançamentos",
+    "budgets": "Metas",
+    "INSERT": "novas: {n}",
+    "UPDATE": "mudaram: {n}",
+    "DELETE": "saíram: {n}",
+    "undo": "Desfazer",
+    "undone": "Desfeita",
+    "isUndo": "Desfez outra mudança",
+    "empty": "Nada mudou nos últimos 90 dias.",
+    "error": "O histórico não carregou.",
+    "confirm": "O app volta ao que era antes desta mudança. Dá para refazer depois.",
+    "done": "Mudança desfeita",
+    "changedSince": "Algumas linhas mudaram depois. Desfaça antes a mudança mais nova.",
+    "failed": "Não deu para desfazer. Nada mudou.",
+    "more": "E mais {n}",
+    "details": "Ver o que mudou"
   }
 }

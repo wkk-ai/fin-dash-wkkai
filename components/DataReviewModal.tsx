@@ -22,6 +22,8 @@ export interface ProcessedRow {
     ProductType?: string;
     Asset?: string;
     ValueCurve?: number | null;
+    /** The row of the file this line came from (keeps its currency and country). */
+    source?: AssetEntry;
 }
 
 type ImportType = "patrimonio" | "movimentacao";

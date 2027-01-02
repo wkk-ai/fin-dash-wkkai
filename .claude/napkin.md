@@ -50,8 +50,10 @@
    Do instead: any address built by hand gets the `/fin-dash-wkkai` prefix in production; grep for `src = ` and `fetch("/` after adding one.
 7. **[2026-12-26] Text links 16 to 24px tall on phone.**
    Do instead: add the `tap` class (bigger touch area on touch screens, same look).
-9. **[2026-12-29] Dollar view: the R$ / US$ switch is global (top bar), not per page.** He asked for it right after it shipped inside two pages.
-   Do instead: a way of looking at the whole dashboard (currency, valuation) goes in the top bar and reaches every screen with money. The shared formatters (`useTranslation().formatCurrency`, `formatCompactCurrency`, `useMoney`) convert at today's dollar by themselves. Screens with history (Home net worth card, Net Worth page) convert their own numbers with `useCurrency().toUsd(value, month)` and print with `formatUsd`: never hand an already converted number to the shared formatters (it would be divided twice), and pass `alreadyConverted = true` to `niceTicks`. The "today's dollar / month's dollar" choice (`UsdHistoryToggle`) shows only in dollars and only where there is history. Typing screens (closing, settings, the Add window through `ReaisOnly`) stay in reais. Database stays in reais; no rates = no switch.
+9. **[2026-12-29, pound added 2027-01-02] The R$ / US$ / £ switch and the eye that hides values are global (top bar), not per page.** He asked for it right after it shipped inside two pages.
+   Do instead: a way of looking at the whole dashboard goes in the top bar and reaches every screen with money. The shared formatters (`useTranslation().formatCurrency`, `formatCompactCurrency`, `useMoney`) convert at today's rate and mask hidden values by themselves. Screens with history convert their own numbers with `useCurrency().convert(value, month)` and print with `useCurrency().format`: never hand an already converted number to the shared formatters. Never print money with a formatter of your own, or hiding leaks it. The "today's rate / month's rate" choice (`FxHistoryToggle`) shows only in a foreign currency and where there is history. Typing screens are wrapped in `ReaisOnly`. No rates = no switch.
+10. **[2027-01-02] A holding can be in pounds or dollars.** `net_worth.value` is always in reais, so totals just add up; a foreign holding also keeps `value_local` (its own amount), `currency` and `country`.
+   Do instead: show one holding, or a group, with `<Amount rows>`; edit it with `ownAmount` / `withOwnAmount`; anything typed or imported passes through `priceRows` (it refuses to save without a central bank rate, never guesses one). The share of a month caused by exchange comes from `fxEffect`. Country filters show only when two countries exist.
 8. **[2026-12-26] After many rounds of fixes he asked for a full review.**
    Do instead: after the third round of corrections on the same app, run the whole sweep unasked (every screen, 9 widths, both themes, English and Portuguese, every control) and list what was found.
 
@@ -78,6 +80,10 @@
    Do instead: number fields show `editableNumber`, call `onChange` only after typing, and read the text from the field on blur, not from React state.
 10. **[2027-01-02] A migration file in the repo does not mean the table exists** (`reader_settings` was never applied; a check refused product-type tags).
    Do instead: compare `supabase/migrations` with the live database before relying on a table. Run `tests/data-safety.test.ts` after touching anything that saves.
+11. **[2027-01-02] Every change to net worth, movements and budgets is logged by database triggers** (`change_log`, kept 90 days) and can be undone in one step (`undo_change`).
+   Do instead: save through the existing functions so one save is one line in the history. A new table with user data gets the `log_change` trigger too. Undo refuses when a line changed later (`CHANGED_SINCE`): tell him to undo the newer change first.
+12. **[2027-01-02] Number fields lost a digit when he typed fast and clicked away.**
+   Do instead: read the field itself on blur, never the last rendered state (`FormattedNumberInput`, Plan `NumInput`).
 
 ## User directives
 

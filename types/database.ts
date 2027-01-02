@@ -3,6 +3,9 @@ export type Institution = string;
 export type ProductType = string;
 export type Asset = string;
 
+export type HoldingCurrency = "BRL" | "USD" | "GBP";
+export type CountryCode = "BR" | "US" | "GB";
+
 export interface AssetEntry {
   Date: string;
   Classification: string;
@@ -12,6 +15,11 @@ export interface AssetEntry {
   Value: number;
   /** Public bonds only: value "na curva" (bought rate kept to maturity). Null = same as Value. */
   ValueCurve?: number | null;
+  /** Currency and country of the holding (reais and Brazil when absent). Value is always in reais. */
+  Currency?: HoldingCurrency;
+  Country?: CountryCode;
+  /** Amount in the holding's own currency. Null for reais. */
+  ValueLocal?: number | null;
   /** Database id (present once saved). */
   Id?: string;
 }
