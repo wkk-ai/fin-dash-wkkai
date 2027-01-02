@@ -194,7 +194,8 @@ def main() -> None:
     (OUT / "stocks.json").write_text(json.dumps(recs, ensure_ascii=False, separators=(",", ":")))
     (OUT / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
     print("wrote", len(recs), "stocks")
-    show = ["ticker", "sector", "price", "pe", "pb", "ev_ebit", "dy", "roic", "roe", "value_score", "quality_score", "final_score", "flags"]
+    # No prices here: the log of a public repository is public too.
+    show = ["ticker", "sector", "pe", "pb", "ev_ebit", "dy", "roic", "roe", "value_score", "quality_score", "final_score", "flags"]
     with pd.option_context("display.width", 250, "display.max_columns", 20):
         for mkt in ("BR", "US"):
             part = df[df["market"] == mkt]

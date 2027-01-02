@@ -1,8 +1,8 @@
-/* Ações Baratas — state, formatting, shared vocabulary. Data: data/*.json (built daily by pipeline/run.py). */
+/* Ações Baratas — state, formatting, shared vocabulary. Data: built daily by pipeline/run.py, read through the page (private, needs sign-in). */
 "use strict";
 const $ = (s, el = document) => el.querySelector(s);
 let app = null; // set by StocksApp.start()
-const BASE = window.__STOCKS_BASE || "";
+const getData = (name) => window.__STOCKS_GET(name); // the file, or null when it cannot be read
 const alive = () => !!app && document.body.contains(app);
 
 const store = {
@@ -134,8 +134,9 @@ function stamp() {
 let loading = false;
 async function load() {
   if (loading) return; loading = true;
-  const get = (u) => fetch(u, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const [stocks, meta, hist, series] = await Promise.all([get(BASE + "data/stocks.json"), get(BASE + "data/meta.json"), get(BASE + "data/history.json"), get(BASE + "data/series.json")]);
+  const [stocks, meta, hist, series] = await Promise.all(["stocks.json", "meta.json", "history.json", "series.json"].map(getData));
+  loading = false;
+  if (!stocks) { if (app) app.innerHTML = ""; window.__STOCKS_FAILED(); return; } // say it failed; never an empty list that looks real
   S.stocks = stocks || []; S.meta = meta || {}; S.hist = hist || {}; S.series = series || {};
   for (const s of S.stocks) { (S.bySector[s.market + "|" + s.sector] ||= []).push(s); S.byTicker[s.ticker] = s; }
   stamp(); enrich(); route();
@@ -247,7 +248,7 @@ const GLOSS = {
 };
 const SERIES_COLORS = ["var(--s1)", "var(--s2)", "var(--s3)"];
 async function getPrices(tk) {
-  if (S.prices[tk] === undefined) S.prices[tk] = await fetch(`${BASE}data/prices/${encodeURIComponent(tk)}.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (S.prices[tk] === undefined) S.prices[tk] = await getData(`prices/${tk}.json`);
   return S.prices[tk];
 }
 function downloadCsv(name, rows) {

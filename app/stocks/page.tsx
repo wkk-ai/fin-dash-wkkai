@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n";
+import { fetchStockFile } from "@/lib/stocks-data";
 import "./stocks.css";
 
 const BASE = (process.env.NODE_ENV === "production" ? "/fin-dash-wkkai" : "") + "/stocks/";
@@ -18,12 +19,12 @@ const TABS: { tab: string; href: string; icon: string; labelKey: string }[] = [
     { tab: "metodo", href: "#/metodo", icon: "menu_book", labelKey: "stocks.tabMethod" },
 ];
 
-type StocksWindow = Window & { __STOCKS_BASE?: string; StocksApp?: { start: (el: HTMLElement, lang: string) => void; setLang: (lang: string) => void } };
+type StocksWindow = Window & { __STOCKS_GET?: (name: string) => Promise<unknown>; __STOCKS_FAILED?: () => void; StocksApp?: { start: (el: HTMLElement, lang: string) => void; setLang: (lang: string) => void } };
 
 /**
  * Ações: the stock screener. Its screens are drawn by the bundle in public/stocks/app.js
  * (source in stocks/src, data refreshed daily by pipeline/). This page gives it the
- * dashboard's shell: title, section tabs, market switch.
+ * dashboard's shell (title, section tabs, market switch) and the way to read its private data.
  */
 export default function StocksPage() {
     const { t, locale } = useTranslation();
@@ -39,7 +40,8 @@ export default function StocksPage() {
 
     useEffect(() => {
         const w = window as StocksWindow;
-        w.__STOCKS_BASE = BASE;
+        w.__STOCKS_GET = fetchStockFile;
+        w.__STOCKS_FAILED = () => setFailed(true);
         const start = () => { if (ref.current && w.StocksApp) w.StocksApp.start(ref.current, lang.current); };
         // The screener moves between its screens with #hash links. Those history entries are created by the
         // browser, not by Next, so they carry no router state and the Back button from another page would not

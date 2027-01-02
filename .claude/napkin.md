@@ -91,7 +91,7 @@
 2. **[2026-12-24] Importing only the card bill makes a month look complete when it is not.** Do instead: views that need income show a month only when the account statement is there.
 3. **[2026-12-24] A feature should not be a loose page.** Do instead: feed it from data the app already has (latest closing, Fluxo averages, market/curve switch) and show it back on the pages it relates to (card on Dashboard, strip on Fluxo, same menu).
 4. **[2026-12-24] Local build needs care in the sandbox.** Do instead: Google Fonts is unreachable, so stub `next/font` in `app/layout.tsx` only for the build and restore it before committing; build in the repo itself (a linked `node_modules` fails); `rsync` is not installed, use `cp -r` or `tar`.
-5. **[2026-12-24] Local screenshots need the stocks and reader bundles.** Do instead: run `npm run assets` once before `next build`; copy the `stocks-data` branch files into `public/stocks/data` (ignored by git) to see the stock screens.
+5. **[2026-12-24] Local screenshots need the stocks and reader bundles.** Do instead: run `npm run assets` once before `next build`; stock data is private since 2027-01-02, so sign in, or answer `/storage/v1/object/stocks/*` with made-up files in the test browser.
 6. **[2026-12-24] Tests of library files that import each other.** Do instead: `node --experimental-strip-types --import ./tests/resolve.mjs tests/<name>.test.ts`; use `import type` for types.
 7. **[2026-12-24] Return of the portfolio is an estimate** (change − month surplus − FGTS/pension from the plan). Do instead: always label it as an estimate on screen and only show months that have the account statement.
 
@@ -103,7 +103,7 @@
 - Cloud sandbox and Mac VM can't reach Fundamentus/Yahoo/SEC. Test data fetching through GitHub Actions runs, not locally.
 - 2026-11-14: A signal title that reads positive next to a "!" mark ("Lucro todo ano" when it failed) confuses. Failed signals need their own negative wording (SIG_NEG).
 - 2026-11-14: `.kv div` also styled nested divs. Use child selectors (`.kv > div`) for grid cells.
-- For UI work: pull the `data` branch, run `pipeline.dev_rebuild`, screenshot light, dark and 390px before pushing.
+- For UI work: screenshot light, dark and 390px before pushing.
 - 2026-11-14: `main { padding }` lost to `.wrap { padding: 0 24px }` (class beats element), so every page title sat glued to the header. Scope layout padding as `main.wrap`. William reads tight spacing as a bug: keep generous gaps (88px between sections).
 - 2026-11-14: Ratios on a tiny base explode (5-year profit growth of 77%, index charts starting on a near-zero year, payout "best = 0%"). Cap or pick a sane base before ranking or charting.
 - Any chart or list must respect the global filters (`filtered()`), never `inMarket()` directly.
