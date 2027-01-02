@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { useLanguage } from "./language-context";
-import { useDollarToday } from "./currency-context";
+import { moneyText, useMoneyView } from "./currency-context";
 
 export type Locale = "pt-BR" | "en-US" | "es-ES";
 
@@ -32,26 +32,15 @@ export function useTranslation() {
         [messages]
     );
 
-    // All values are stored in reais. With the dollar view on, amounts are shown at today's dollar.
-    const dollar = useDollarToday();
+    // All totals are stored in reais. In another currency, amounts are shown at today's rate.
+    const { code, rate, hidden } = useMoneyView();
 
-    const formatCurrency = useCallback(
-        (value: number) => dollar
-            ? new Intl.NumberFormat(locale, { style: "currency", currency: "USD" }).format(value / dollar)
-            : new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" }).format(value),
-        [locale, dollar]
-    );
+    const formatCurrency = useCallback((value: number) => moneyText(locale, code, value / rate, hidden), [locale, code, rate, hidden]);
 
     /** Short money label for chart axes and donut centres, e.g. "R$ 750 mil", "R$ 1,2 mi". */
     const formatCompactCurrency = useCallback(
-        (value: number) =>
-            new Intl.NumberFormat(locale, {
-                style: "currency",
-                currency: dollar ? "USD" : "BRL",
-                notation: "compact",
-                maximumFractionDigits: Math.abs(dollar ? value / dollar : value) >= 1_000_000 ? 1 : 0,
-            }).format(dollar ? value / dollar : value),
-        [locale, dollar]
+        (value: number) => moneyText(locale, code, value / rate, hidden, { notation: "compact", maximumFractionDigits: Math.abs(value / rate) >= 1_000_000 ? 1 : 0 }),
+        [locale, code, rate, hidden]
     );
 
     return { t, locale, formatCurrency, formatCompactCurrency };

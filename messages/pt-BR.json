@@ -969,7 +969,7 @@
       "left": "Sobra por mês",
       "lowest": "Menor caixa"
     },
-    "usdNote": "Campos em reais. Resultados pelo dólar de hoje."
+    "fxNote": "Campos em reais. Resultados pela cotação de hoje ({c})."
   },
   "hub": {
     "title": "Resumo",
@@ -991,9 +991,7 @@
       "earned": "Rendeu",
       "real": "Real",
       "plan": "Plano",
-      "dragHint": "Arraste para medir a variação",
-      "dollar": "Dólar no mês",
-      "dollarToday": "Dólar hoje"
+      "dragHint": "Arraste para medir a variação"
     },
     "plan": {
       "title": "Plano",
@@ -1129,15 +1127,23 @@
   },
   "currency": {
     "label": "Moeda",
-    "brlHint": "Em reais",
-    "usdHint": "Em dólares, pelo dólar de hoje (PTAX, Banco Central)",
-    "historyLabel": "Dólar do histórico",
-    "today": "Dólar de hoje",
-    "month": "Dólar do mês",
-    "todayHint": "Todos os meses pelo dólar de hoje",
-    "monthHint": "Cada mês pelo dólar de fechamento daquele mês",
-    "todayShort": "Dólar hoje",
-    "monthShort": "do mês"
+    "BRL": "Em reais",
+    "hint": "{c} em {d}: {v}. Fonte: Banco Central",
+    "missing": "Sem cotação do Banco Central agora",
+    "historyLabel": "Cotação do histórico",
+    "today": "{c} de hoje",
+    "month": "{c} do mês",
+    "todayHint": "Todos os meses pela cotação de hoje",
+    "monthHint": "Cada mês pela cotação de fechamento daquele mês",
+    "todayShort": "{c} hoje",
+    "monthShort": "do mês",
+    "name": {
+      "BRL": "Real",
+      "USD": "Dólar",
+      "GBP": "Libra"
+    },
+    "hide": "Esconder valores",
+    "show": "Mostrar valores"
   },
   "write": {
     "question": "Como gravar",
@@ -1149,5 +1155,18 @@
     "newMonth": "mês novo: {a} ({an} ativos)",
     "moreMonths": "e mais {n} meses antes destes",
     "leaving": "Saem do mês ({n}): {list}"
+  },
+  "health": {
+    "title": "Saúde dos dados",
+    "closing": "Último fechamento",
+    "statements": "Extratos",
+    "account": "conta",
+    "card": "cartão",
+    "stocks": "Ações",
+    "loading": "Conferindo…",
+    "ok": "Em dia",
+    "late": "Atrasado",
+    "failed": "Não respondeu",
+    "empty": "Sem dados"
   }
 }

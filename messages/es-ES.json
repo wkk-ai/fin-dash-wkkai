@@ -969,7 +969,7 @@
       "left": "Sobrante al mes",
       "lowest": "Caja mínima"
     },
-    "usdNote": "Campos en reales. Resultados al dólar de hoy."
+    "fxNote": "Campos en reales. Resultados con la cotización de hoy ({c})."
   },
   "hub": {
     "title": "Resumen",
@@ -991,9 +991,7 @@
       "earned": "Rindió",
       "real": "Real",
       "plan": "Plan",
-      "dragHint": "Arrastra para medir la variación",
-      "dollar": "Dólar en el mes",
-      "dollarToday": "Dólar hoy"
+      "dragHint": "Arrastra para medir la variación"
     },
     "plan": {
       "title": "Plan",
@@ -1129,15 +1127,23 @@
   },
   "currency": {
     "label": "Moneda",
-    "brlHint": "En reales",
-    "usdHint": "En dólares, al dólar de hoy (PTAX, Banco Central de Brasil)",
-    "historyLabel": "Dólar del historial",
-    "today": "Dólar de hoy",
-    "month": "Dólar del mes",
-    "todayHint": "Todos los meses al dólar de hoy",
-    "monthHint": "Cada mes al dólar de cierre de ese mes",
-    "todayShort": "Dólar hoy",
-    "monthShort": "del mes"
+    "BRL": "En reales",
+    "hint": "{c} del {d}: {v}. Fuente: Banco Central de Brasil",
+    "missing": "Sin cotización del Banco Central ahora",
+    "historyLabel": "Cotización del historial",
+    "today": "{c} de hoy",
+    "month": "{c} del mes",
+    "todayHint": "Todos los meses con la cotización de hoy",
+    "monthHint": "Cada mes con su cotización de cierre",
+    "todayShort": "{c} hoy",
+    "monthShort": "del mes",
+    "name": {
+      "BRL": "Real",
+      "USD": "Dólar",
+      "GBP": "Libra"
+    },
+    "hide": "Ocultar valores",
+    "show": "Mostrar valores"
   },
   "write": {
     "question": "Cómo guardar",
@@ -1149,5 +1155,18 @@
     "newMonth": "mes nuevo: {a} ({an} activos)",
     "moreMonths": "y {n} meses anteriores",
     "leaving": "Salen del mes ({n}): {list}"
+  },
+  "health": {
+    "title": "Salud de los datos",
+    "closing": "Último cierre",
+    "statements": "Extractos",
+    "account": "cuenta",
+    "card": "tarjeta",
+    "stocks": "Acciones",
+    "loading": "Comprobando…",
+    "ok": "Al día",
+    "late": "Atrasado",
+    "failed": "No respondió",
+    "empty": "Sin datos"
   }
 }

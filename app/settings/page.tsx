@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useTranslation } from "@/lib/i18n";
-import { AssetEntry, Settings, BudgetEntry } from "@/types/database";
+import { AssetEntry, MovementEntry, Settings, BudgetEntry } from "@/types/database";
 import { parseCustomDate } from "@/lib/utils";
 import { PendingEdits, savePendingData, loadPendingData, clearPendingData, isPending } from "@/lib/pending-storage";
 import { downloadJson, readBackup, restoreBackup } from "@/lib/backup";
@@ -18,6 +18,7 @@ import { StickySaveBar } from "@/components/settings/StickySaveBar";
 import { TagListEditor } from "@/components/settings/TagListEditor";
 import { BudgetsSection } from "@/components/settings/BudgetsSection";
 import { DataSection, DataSectionRow } from "@/components/settings/DataSection";
+import { DataHealth } from "@/components/settings/DataHealth";
 import { ImportExportSection } from "@/components/settings/ImportExportSection";
 import { AccountSection } from "@/components/settings/AccountSection";
 import { parsePortfolioCsv } from "@/components/new-entry/helpers";
@@ -107,6 +108,7 @@ export default function SettingsPage() {
         expenseCategories: [],
     });
     const [budgets, setBudgets] = useState<BudgetEntry[]>([]);
+    const [movements, setMovements] = useState<MovementEntry[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadFailed, setLoadFailed] = useState(false);
     const [renaming, setRenaming] = useState(false);
@@ -201,6 +203,7 @@ export default function SettingsPage() {
             setData(draft ? withEdits(sorted, draft) : sorted);
             setSettings(settingsData);
             setBudgets(movementsResult.budgets || []);
+            setMovements(movementsResult.movements);
             const used = (type: string) => Array.from(new Set(movementsResult.movements.filter((m) => m.Type === type).map((m) => m.Category))).filter(Boolean);
             setDbIncomeCategories(used("Income"));
             setDbExpenseCategories(used("Expense"));
@@ -995,6 +998,8 @@ export default function SettingsPage() {
             )}
 
             {activeTab === "data" && (
+                <div className="flex flex-col gap-6">
+                <DataHealth netWorth={original} movements={movements} />
                 <DataSection
                     data={data}
                     rows={dataRows}
@@ -1032,6 +1037,7 @@ export default function SettingsPage() {
                     onPreview={showPreview}
                     previewLabel={t("settings.previewChanges")}
                 />
+                </div>
             )}
 
             {activeTab === "import" && (

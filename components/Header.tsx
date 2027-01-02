@@ -10,7 +10,7 @@ import { useTranslation } from "@/lib/i18n";
 import { useLanguage, type LangCode } from "@/lib/language-context";
 import { useAuth } from "./AuthProvider";
 import ValuationToggle from "./ValuationToggle";
-import CurrencyToggle from "./CurrencyToggle";
+import CurrencyToggle, { HideValuesButton } from "./CurrencyToggle";
 import { ReaisOnly } from "@/lib/currency-context";
 
 type StartAt = "intent" | "ai" | "update" | "csv-portfolio";
@@ -91,17 +91,17 @@ export default function Header() {
     return (
         <>
             <header className="print:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between border-b border-border bg-surface/80 backdrop-blur-md px-4 sm:px-6 py-3 lg:px-10 w-full">
-                <Link href="/" className="flex items-center gap-3 sm:gap-4 min-w-0 shrink-0" aria-label={t("app.name")}>
+                <Link href="/" className="hidden min-[420px]:flex items-center gap-3 sm:gap-4 min-w-0 shrink-0" aria-label={t("app.name")}>
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/20 text-primary">
                         <span className="material-symbols-outlined text-2xl">grid_view</span>
                     </span>
-                    <span className="text-slate-900 dark:text-white text-lg sm:text-xl font-bold leading-tight tracking-tight truncate hidden min-[480px]:block">
+                    <span className="text-slate-900 dark:text-white text-lg sm:text-xl font-bold leading-tight tracking-tight truncate hidden md:block">
                         {t("app.name")}
                     </span>
                 </Link>
 
                 {/* Menu sits right after the logo, so it never moves when the right side changes. */}
-                <nav className="hidden lg:flex gap-1 text-sm font-medium ml-6 xl:ml-10">
+                <nav className="hidden lg:flex gap-1 text-sm font-medium ml-6 min-[1440px]:ml-10">
                     {navLinks.map((link) => {
                         const active = isActive(link.href);
                         return (
@@ -111,7 +111,7 @@ export default function Header() {
                                 aria-label={link.name}
                                 aria-current={active ? "page" : undefined}
                                 className={cn(
-                                    "relative flex items-center px-2 xl:px-3 py-2 transition-colors group outline-none",
+                                    "relative flex items-center px-2 min-[1440px]:px-3 py-2 transition-colors group outline-none",
                                     active ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                                 )}
                             >
@@ -138,15 +138,16 @@ export default function Header() {
                         <ValuationToggle />
                     </div>
                     <CurrencyToggle />
+                    <HideValuesButton />
 
                     <button
                         onClick={() => { setEntryStartAt("intent"); setIsModalOpen(true); }}
                         aria-label={t("nav.newEntry")}
-                        className="group relative hidden lg:flex items-center gap-2 rounded-lg bg-primary px-2.5 xl:px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-primary/90 transition-colors cursor-pointer"
+                        className="group relative hidden lg:flex items-center gap-2 rounded-lg bg-primary px-2.5 min-[1440px]:px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-primary/90 transition-colors cursor-pointer"
                     >
                         <span className="material-symbols-outlined text-[20px]">add</span>
-                        <span className="truncate hidden xl:inline">{t("nav.newEntry")}</span>
-                        <span role="tooltip" className="pointer-events-none absolute top-full right-0 mt-1.5 whitespace-nowrap rounded-md bg-slate-900 dark:bg-slate-700 px-2 py-1 text-xs font-semibold text-white shadow-lg opacity-0 transition-opacity duration-100 group-hover:opacity-100 group-focus-visible:opacity-100 xl:hidden z-50">
+                        <span className="truncate hidden min-[1440px]:inline">{t("nav.newEntry")}</span>
+                        <span role="tooltip" className="pointer-events-none absolute top-full right-0 mt-1.5 whitespace-nowrap rounded-md bg-slate-900 dark:bg-slate-700 px-2 py-1 text-xs font-semibold text-white shadow-lg opacity-0 transition-opacity duration-100 group-hover:opacity-100 group-focus-visible:opacity-100 min-[1440px]:hidden z-50">
                             {t("nav.newEntry")}
                         </span>
                     </button>
