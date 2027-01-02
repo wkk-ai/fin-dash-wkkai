@@ -4,7 +4,9 @@ import React, { useEffect, useState, useMemo } from "react";
 import MonthFlowStrip from "@/components/flow/MonthFlowStrip";
 import PortfolioExtras from "@/components/hub/PortfolioExtras";
 import PageTabs from "@/components/hub/PageTabs";
-import { AssetEntry } from "@/types/database";
+import { AssetEntry, CountryCode } from "@/types/database";
+import { Amount } from "@/components/Amount";
+import { COUNTRIES, countryOf } from "@/lib/holding-currency";
 import { useTranslation } from "@/lib/i18n";
 import { formatMonthYear, parseCustomDate, pickMonthlySnapshotDates, formatSnapshotDate } from "@/lib/utils";
 import { useTheme } from "next-themes";
@@ -60,7 +62,10 @@ export default function Portfolio() {
     const { resolvedTheme } = useTheme();
     const { mode } = useValuation();
     const [rawData, setData] = useState<AssetEntry[]>([]);
-    const data = useMemo(() => fx.convertEntries(applyValuation(rawData, mode)), [rawData, mode, fx]);
+    // One portfolio; the country only narrows what this page shows.
+    const [country, setCountry] = useState<CountryCode | "">("");
+    const countries = useMemo(() => COUNTRIES.filter((c) => rawData.some((d) => countryOf(d) === c)), [rawData]);
+    const data = useMemo(() => fx.convertEntries(applyValuation(country ? rawData.filter((d) => countryOf(d) === country) : rawData, mode)), [rawData, mode, fx, country]);
     const [filterClassification, setFilterClassification] = useState<string>("");
     const [filterInstitution, setFilterInstitution] = useState<string>("");
     const [filterProductType, setFilterProductType] = useState<string>("");
@@ -397,6 +402,22 @@ export default function Portfolio() {
                 ]}
             />}
 
+            {countries.length > 1 && (
+                <div role="radiogroup" aria-label={t("portfolio.country")} className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-sm">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">{t("portfolio.country")}</span>
+                    {(["", ...countries] as const).map((c) => (
+                        <button
+                            key={c || "all"} type="button" role="radio" aria-checked={country === c}
+                            onClick={() => { setCountry(c); setClassification(""); }}
+                            className={`rounded-full px-3 sm:px-3.5 py-2 font-semibold cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${country === c ? "bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900" : "bg-border/50 text-slate-600 dark:text-slate-300 hover:bg-border"}`}
+                        >
+                            {t(c ? `country.${c}` : "portfolio.allCountries")}
+                        </button>
+                    ))}
+                    {country && view !== "holdings" && <span className="text-xs text-slate-500 dark:text-slate-400">{t(view === "evolution" ? "portfolio.countryChartOnly" : "portfolio.countryWhole")}</span>}
+                </div>
+            )}
+
             <div className="flex flex-col gap-4 md:gap-6 min-w-0 animate-in slide-in-from-bottom-4 fade-in duration-700">
                 {(view === "holdings" || showAll) && (<>
                 {/* By institution first: where the money is. */}
@@ -467,7 +488,7 @@ export default function Portfolio() {
                                                         )}
                                                     </div>
                                                 </div>
-                                                <p className="text-base font-black text-foreground tabular-nums shrink-0">{formatCurrency(instTotal)}</p>
+                                                <p className="text-base font-black text-foreground tabular-nums shrink-0"><Amount rows={instAssets} converted={formatCurrency(instTotal)} /></p>
                                             </div>
                                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums">
                                                     {instVariation !== null ? (
@@ -503,7 +524,7 @@ export default function Portfolio() {
                                                                         <span className="text-sm font-semibold text-foreground/90 truncate">{product}</span>
                                                                     </div>
                                                                     <div className="text-right shrink-0">
-                                                                        <p className="text-sm font-semibold text-foreground tabular-nums">{formatCurrency(prodTotal)}</p>
+                                                                        <p className="text-sm font-semibold text-foreground tabular-nums"><Amount rows={prodAssets} converted={formatCurrency(prodTotal)} /></p>
                                                                         {prodVariation !== null && (
                                                                             <p className={`text-[10px] tabular-nums ${prodVariation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
                                                                                 {prodVariation >= 0 ? "+" : ""}{formatAbbreviated(prodVariation)}
@@ -526,7 +547,7 @@ export default function Portfolio() {
                                                                                 <span className="text-xs font-medium text-foreground/80 truncate">{asset.Asset}</span>
                                                                             </div>
                                                                             <div className="text-right shrink-0">
-                                                                                <p className="text-xs font-semibold text-foreground tabular-nums">{formatCurrency(asset.Value)}</p>
+                                                                                <p className="text-xs font-semibold text-foreground tabular-nums"><Amount rows={[asset]} converted={formatCurrency(asset.Value)} /></p>
                                                                                 <p className="text-[10px] tabular-nums">
                                                                                     {variation !== null ? (
                                                                                         <span className={variation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}>
@@ -589,7 +610,7 @@ export default function Portfolio() {
                                                                 )}
                                                             </div>
                                                         </td>
-                                                        <td className="px-4 py-4 text-right font-medium text-foreground">{formatCurrency(instTotal)}</td>
+                                                        <td className="px-4 py-4 text-right font-medium text-foreground"><Amount rows={instAssets} converted={formatCurrency(instTotal)} /></td>
                                                         <td className="px-4 py-4 text-right">
                                                             {instVariation !== null ? (
                                                                 <span className={`font-medium ${instVariation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
@@ -629,7 +650,7 @@ export default function Portfolio() {
                                                                             <span className="truncate">{product}</span>
                                                                         </div>
                                                                     </td>
-                                                                    <td className="px-4 py-3 text-right font-medium text-foreground/90 text-xs">{formatCurrency(prodTotal)}</td>
+                                                                    <td className="px-4 py-3 text-right font-medium text-foreground/90 text-xs"><Amount rows={prodAssets} converted={formatCurrency(prodTotal)} /></td>
                                                                     <td className="px-4 py-3 text-right text-xs">
                                                                         {prodVariation !== null ? (
                                                                             <span className={`font-medium ${prodVariation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
@@ -666,7 +687,7 @@ export default function Portfolio() {
                                                                                     <span className="truncate">{asset.Asset}</span>
                                                                                 </div>
                                                                             </td>
-                                                                            <td className="px-4 py-3 text-right font-medium text-foreground/80 text-xs">{formatCurrency(asset.Value)}</td>
+                                                                            <td className="px-4 py-3 text-right font-medium text-foreground/80 text-xs"><Amount rows={[asset]} converted={formatCurrency(asset.Value)} /></td>
                                                                             <td className="px-4 py-3 text-right text-xs">
                                                                                 {variation !== null ? (
                                                                                     <span className={`font-medium ${variation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
@@ -813,7 +834,7 @@ export default function Portfolio() {
                                                             ) : null}
                                                         </div>
                                                     </div>
-                                                    <p className="text-base font-black text-foreground tabular-nums shrink-0">{formatCurrency(instTotal)}</p>
+                                                    <p className="text-base font-black text-foreground tabular-nums shrink-0"><Amount rows={instAssets} converted={formatCurrency(instTotal)} /></p>
                                                 </div>
                                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums">
                                                     {instVariation !== null ? (
@@ -852,7 +873,7 @@ export default function Portfolio() {
                                                                             )}
                                                                         </div>
                                                                         <div className="text-right shrink-0">
-                                                                            <p className="text-sm font-semibold text-foreground tabular-nums">{formatCurrency(prodTotal)}</p>
+                                                                            <p className="text-sm font-semibold text-foreground tabular-nums"><Amount rows={prodAssets} converted={formatCurrency(prodTotal)} /></p>
                                                                             {prodVariation !== null && (
                                                                                 <p className={`text-[10px] tabular-nums ${prodVariation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
                                                                                     {prodVariation >= 0 ? "+" : ""}{formatAbbreviated(prodVariation)}
@@ -872,7 +893,7 @@ export default function Portfolio() {
                                                                                     <span className="text-xs font-medium text-foreground/80 truncate">{asset.Asset}</span>
                                                                                 </div>
                                                                                 <div className="text-right shrink-0">
-                                                                                    <p className="text-xs font-semibold text-foreground tabular-nums">{formatCurrency(asset.Value)}</p>
+                                                                                    <p className="text-xs font-semibold text-foreground tabular-nums"><Amount rows={[asset]} converted={formatCurrency(asset.Value)} /></p>
                                                                                     <p className="text-[10px] tabular-nums">
                                                                                         {variation !== null ? (
                                                                                             <span className={variation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}>
@@ -944,7 +965,7 @@ export default function Portfolio() {
                                                                         ? t("portfolio.nAssets", { count: instAssets.length })
                                                                         : ""}
                                                             </td>
-                                                            <td className="px-4 py-4 text-right font-medium text-foreground">{formatCurrency(instTotal)}</td>
+                                                            <td className="px-4 py-4 text-right font-medium text-foreground"><Amount rows={instAssets} converted={formatCurrency(instTotal)} /></td>
                                                             <td className="px-4 py-4 text-right">
                                                                 {instVariation !== null ? (
                                                                     <span className={`font-medium ${instVariation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
@@ -990,7 +1011,7 @@ export default function Portfolio() {
                                                                                 )}
                                                                             </div>
                                                                         </td>
-                                                                        <td className="px-4 py-3 text-right font-medium text-foreground/90 text-xs">{formatCurrency(prodTotal)}</td>
+                                                                        <td className="px-4 py-3 text-right font-medium text-foreground/90 text-xs"><Amount rows={prodAssets} converted={formatCurrency(prodTotal)} /></td>
                                                                         <td className="px-4 py-3 text-right text-xs">
                                                                             {prodVariation !== null ? (
                                                                                 <span className={`font-medium ${prodVariation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
@@ -1028,7 +1049,7 @@ export default function Portfolio() {
                                                                                         <span className="truncate">{asset.Asset}</span>
                                                                                     </div>
                                                                                 </td>
-                                                                                <td className="px-4 py-3 text-right font-medium text-foreground/80 text-xs">{formatCurrency(asset.Value)}</td>
+                                                                                <td className="px-4 py-3 text-right font-medium text-foreground/80 text-xs"><Amount rows={[asset]} converted={formatCurrency(asset.Value)} /></td>
                                                                                 <td className="px-4 py-3 text-right text-xs">
                                                                                     {variation !== null ? (
                                                                                         <span className={`font-medium ${variation >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>

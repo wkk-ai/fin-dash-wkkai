@@ -11,14 +11,18 @@ import {
 } from "./cashflow";
 import type { Snapshot } from "./networth";
 import type { PlanState, Start } from "./plan";
+import { fxEffect } from "./holding-currency";
 import { addMonthsKey, ipva, monthsBetween, mortgage, project, spending } from "./plan";
 
 // ─── Real return ───────────────────────────────────────────────────
 
 export interface MonthReturn {
     month: string;
-    /** Net worth change that did not come from new money. */
+    /** Net worth change that came neither from new money nor from exchange rates. */
     gain: number;
+    /** Change that came only from the price of other currencies in reais. */
+    fx: number;
+    /** Return of the month in reais: gain and exchange together, over the month before. */
     pct: number;
     delta: number;
     newMoney: number;
@@ -29,7 +33,7 @@ export interface MonthReturn {
  * never pass through the account (FGTS, pension). Only months that have the account statement count,
  * otherwise savings are unknown and the month would look like pure return.
  */
-export function monthlyReturns(snapshots: Snapshot[], flows: Flow[], offAccountPerMonth = 0): MonthReturn[] {
+export function monthlyReturns(snapshots: Snapshot[], flows: Flow[], offAccountPerMonth = 0, netWorth: AssetEntry[] = []): MonthReturn[] {
     const out: MonthReturn[] = [];
     for (let i = 1; i < snapshots.length; i++) {
         const prev = snapshots[i - 1], cur = snapshots[i];
@@ -38,7 +42,8 @@ export function monthlyReturns(snapshots: Snapshot[], flows: Flow[], offAccountP
         if (s.income <= 0) continue;
         const newMoney = s.savings + offAccountPerMonth;
         const delta = cur.value - prev.value;
-        out.push({ month: cur.month, gain: delta - newMoney, pct: (delta - newMoney) / prev.value, delta, newMoney });
+        const fx = fxEffect(netWorth.filter((e) => e.Date === prev.date), netWorth.filter((e) => e.Date === cur.date));
+        out.push({ month: cur.month, gain: delta - newMoney - fx, fx, pct: (delta - newMoney) / prev.value, delta, newMoney });
     }
     return out;
 }

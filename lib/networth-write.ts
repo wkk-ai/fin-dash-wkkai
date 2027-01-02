@@ -1,4 +1,5 @@
 import type { AssetEntry } from "@/types/database";
+import { homeOf } from "./holding-currency";
 import { monthKeyFromDbDate, normalizeDbDateToMonthStart, pickMonthlySnapshotDates } from "./utils";
 
 /**
@@ -48,6 +49,19 @@ export function monthRows(history: AssetEntry[], month: string): AssetEntry[] {
 /** Newest month that has rows, as "YYYY-MM". */
 export function latestMonth(history: AssetEntry[]): string | null {
     return history.map((h) => monthKeyFromDbDate(h.Date)).sort().pop() ?? null;
+}
+
+/**
+ * Currency, country and own amount of a row. A source that does not say the currency (prints, older files) gives
+ * reais: a holding kept in another currency stays in it, at the rate it had.
+ */
+function moneyOf(r: AssetEntry, known: AssetEntry | null): Required<Pick<AssetEntry, "Currency" | "Country" | "ValueLocal">> {
+    const Currency = r.Currency ?? known?.Currency ?? "BRL";
+    const Country = r.Country ?? (r.Currency && r.Currency !== known?.Currency ? homeOf(r.Currency) : known?.Country ?? homeOf(Currency));
+    if (Currency === "BRL") return { Currency, Country, ValueLocal: null };
+    if (r.Currency) return { Currency, Country, ValueLocal: r.ValueLocal ?? null };
+    const rate = known?.ValueLocal ? known.Value / known.ValueLocal : 0;
+    return rate ? { Currency, Country, ValueLocal: Math.round((r.Value / rate) * 100) / 100 } : { Currency: "BRL", Country, ValueLocal: null };
 }
 
 /** Pairs each incoming row with the saved row it stands for: by id, then by the most exact name match. */
@@ -105,11 +119,13 @@ export function planNetWorthWrite(history: AssetEntry[], rows: AssetEntry[], mod
                 Asset: r.Asset,
                 Value: r.Value,
                 ValueCurve: r.ValueCurve ?? was?.ValueCurve ?? null,
+                ...moneyOf(r, known),
                 ...(was?.Id ? { Id: was.Id } : {}),
             };
             after.push(next);
             const same = was && was.Value === next.Value && (was.ValueCurve ?? null) === next.ValueCurve && was.Classification === next.Classification
-                && was.Institution === next.Institution && typeOf(was) === next.ProductType && was.Asset === next.Asset;
+                && was.Institution === next.Institution && typeOf(was) === next.ProductType && was.Asset === next.Asset
+                && (was.Currency ?? "BRL") === next.Currency && (was.Country ?? "BR") === next.Country && (was.ValueLocal ?? null) === next.ValueLocal;
             if (same) return;
             plan.upsert.push(next);
             if (was) plan.changed++; else plan.added++;

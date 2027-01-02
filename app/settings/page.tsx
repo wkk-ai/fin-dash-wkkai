@@ -8,6 +8,9 @@ import { PendingEdits, savePendingData, loadPendingData, clearPendingData, isPen
 import { downloadJson, readBackup, restoreBackup } from "@/lib/backup";
 import { type Backup, parseBackup } from "@/lib/backup-file";
 import type { WriteMode } from "@/lib/networth-write";
+import { useCurrency } from "@/lib/currency-context";
+import { priceRows, withOwnAmount } from "@/lib/holding-currency";
+import { ChangeHistory } from "@/components/settings/ChangeHistory";
 import Portal from "@/components/Portal";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { DataReviewModal, ProcessedRow } from "@/components/DataReviewModal";
@@ -77,7 +80,8 @@ const DATA_COLUMN = { classification: "classification", institution: "institutio
 
 const sameRow = (a: AssetEntry, b: AssetEntry) =>
     a.Date === b.Date && a.Classification === b.Classification && a.Institution === b.Institution &&
-    a.ProductType === b.ProductType && a.Asset === b.Asset && a.Value === b.Value && (a.ValueCurve ?? null) === (b.ValueCurve ?? null);
+    a.ProductType === b.ProductType && a.Asset === b.Asset && a.Value === b.Value && (a.ValueCurve ?? null) === (b.ValueCurve ?? null) &&
+    a.Currency === b.Currency && a.Country === b.Country && (a.ValueLocal ?? null) === (b.ValueLocal ?? null);
 
 /** What the table holds that the database does not: the touched rows only. */
 function pendingEdits(original: AssetEntry[], current: AssetEntry[]): PendingEdits {
@@ -97,6 +101,7 @@ const withEdits = (rows: AssetEntry[], p: PendingEdits) =>
 export default function SettingsPage() {
     const { t, locale } = useTranslation();
     const { user, signOut } = useAuth();
+    const { rates } = useCurrency();
 
     const [data, setData] = useState<AssetEntry[]>([]);
     const [settings, setSettings] = useState<Settings>({
@@ -438,7 +443,7 @@ export default function SettingsPage() {
         setData((prev) => {
             const next = [...prev];
             if (field === "Value") {
-                next[originalIndex] = { ...next[originalIndex], Value: Number(value) };
+                next[originalIndex] = withOwnAmount(next[originalIndex], Number(value));
             } else {
                 next[originalIndex] = { ...next[originalIndex], [field]: String(value) };
             }
@@ -597,7 +602,8 @@ export default function SettingsPage() {
                 const backup = parseBackup(json);
                 if (backup) return askRestore(backup);
             }
-            const rows = await parseImportRows(file);
+            const { rows, missing } = priceRows(await parseImportRows(file), rates);
+            if (missing.length) throw new Error(t("entry.errRate", { c: missing.map((c) => t(`currency.name.${c}`)).join(", ") }));
             setImportReviewData(
                 rows.map((r, i) => ({
                     id: `import-${i}-${Math.random().toString(36).slice(2, 6)}`,
@@ -610,6 +616,7 @@ export default function SettingsPage() {
                     Asset: r.Asset,
                     Value: r.Value,
                     ValueCurve: r.ValueCurve ?? null,
+                    source: r,
                 }))
             );
             setImportReviewOpen(true);
@@ -639,6 +646,8 @@ export default function SettingsPage() {
                 Asset: r.Asset || "",
                 Value: r.Value,
                 ValueCurve: r.ValueCurve ?? null,
+                ...(r.source?.Currency ? { Currency: r.source.Currency, ValueLocal: r.source.ValueLocal && r.source.Value ? Math.round(r.source.ValueLocal * (r.Value / r.source.Value) * 100) / 100 : null } : {}),
+                ...(r.source?.Country ? { Country: r.source.Country } : {}),
             })), mode);
             setImportReviewOpen(false);
             toast(t("settings.importSuccess"));
@@ -705,6 +714,9 @@ export default function SettingsPage() {
             Asset: row.Asset,
             Value: row.Value,
             ValueCurve: row.ValueCurve ?? "",
+            Currency: row.Currency ?? "BRL",
+            Country: row.Country ?? "BR",
+            ValueLocal: row.ValueLocal ?? "",
         }));
         const filename = `fintrack-data-${new Date().toISOString().slice(0, 10)}`;
         if (format === "csv") {
@@ -1041,6 +1053,7 @@ export default function SettingsPage() {
             )}
 
             {activeTab === "import" && (
+                <div className="flex flex-col gap-6">
                 <ImportExportSection
                     onBackupJson={() => void onBackupJson()}
                     onDownloadCsv={() => downloadFile("csv")}
@@ -1052,6 +1065,8 @@ export default function SettingsPage() {
                     fileInputRef={fileInputRef}
                     onFileChange={(e) => void handleFileChange(e)}
                 />
+                <ChangeHistory />
+                </div>
             )}
 
             {activeTab === "account" && <AccountSection email={user?.email ?? null} onSignOut={() => void signOut()} />}

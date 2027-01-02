@@ -35,9 +35,10 @@ export default function PortfolioExtras({ view }: { view: "evolution" | "allocat
     if (h.loading || !h.snapshots.length) return null;
 
     const held = stocks ? h.entries.map((a) => ({ a, tk: tickerOf(a.Asset, stocks) })).filter((x) => x.tk).map((x) => ({ ...stocks[x.tk as string], value: x.a.Value })) : [];
-    const bars = h.last12.map((r) => ({ month: r.month, saved: r.newMoney, gain: r.gain }));
-    const lows = bars.map((b) => Math.min(0, b.saved, b.gain, b.saved + b.gain)), highs = bars.map((b) => Math.max(0, b.saved, b.gain, b.saved + b.gain));
-    const ticks = bars.length ? niceTicks(Math.min(...lows), Math.max(...highs), 4) : [0];
+    const bars = h.last12.map((r) => ({ month: r.month, saved: r.newMoney, gain: r.gain, fx: r.fx }));
+    const hasFx = bars.some((b) => b.fx !== 0);
+    const down = (b: (typeof bars)[number]) => Math.min(0, b.saved) + Math.min(0, b.gain) + Math.min(0, b.fx), up = (b: (typeof bars)[number]) => Math.max(0, b.saved) + Math.max(0, b.gain) + Math.max(0, b.fx);
+    const ticks = bars.length ? niceTicks(Math.min(...bars.map(down)), Math.max(...bars.map(up)), 4) : [0];
     const sumTargets = Object.values(h.plan.alloc || {}).reduce((a, v) => a + (v || 0), 0);
     const classes = Array.from(new Set([...h.alloc.map((a) => a.name), ...Object.keys(h.plan.alloc || {})]));
     const setTarget = (name: string, v: number) => h.update({ alloc: { ...(h.plan.alloc || {}), [name]: v } });
@@ -52,6 +53,7 @@ export default function PortfolioExtras({ view }: { view: "evolution" | "allocat
                             <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs font-medium text-slate-600 dark:text-slate-300 mb-3">
                                 <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: c.income }} />{t("hub.wealth.saved")}</span>
                                 <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: c.rest }} />{t("hub.wealth.earned")}</span>
+                                {hasFx && <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: c.categorical[3] }} />{t("hub.wealth.fx")}</span>}
                             </div>
                             <div className="h-56 -ml-2">
                                 <ResponsiveContainer width="100%" height="100%">
@@ -61,10 +63,11 @@ export default function PortfolioExtras({ view }: { view: "evolution" | "allocat
                                         <YAxis ticks={ticks} domain={[ticks[0], ticks[ticks.length - 1]]} tick={{ fill: c.axis, fontSize: 11 }} tickLine={false} axisLine={false} width={62} tickFormatter={(v) => formatCompactCurrency(v)} />
                                         <ReferenceLine y={0} stroke={c.axis} />
                                         <Tooltip cursor={{ fill: c.grid, opacity: 0.4 }} content={({ active, payload, label }) => active && payload?.length ? (
-                                            <ChartTooltip title={monthLabel(String(label), locale)} rows={payload.map((p) => ({ label: p.dataKey === "saved" ? t("hub.wealth.saved") : t("hub.wealth.earned"), value: money(Number(p.value)), color: p.dataKey === "saved" ? c.income : c.rest }))} />
+                                            <ChartTooltip title={monthLabel(String(label), locale)} rows={payload.map((p) => ({ label: t(p.dataKey === "saved" ? "hub.wealth.saved" : p.dataKey === "fx" ? "hub.wealth.fx" : "hub.wealth.earned"), value: money(Number(p.value)), color: String(p.color) }))} />
                                         ) : null} />
                                         <Bar dataKey="saved" stackId="a" fill={c.income} maxBarSize={36} isAnimationActive={false} />
                                         <Bar dataKey="gain" stackId="a" fill={c.rest} maxBarSize={36} isAnimationActive={false} />
+                                        {hasFx && <Bar dataKey="fx" stackId="a" fill={c.categorical[3]} maxBarSize={36} isAnimationActive={false} />}
                                     </BarChart>
                                 </ResponsiveContainer>
                             </div>

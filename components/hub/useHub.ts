@@ -25,7 +25,7 @@ export function useHub() {
         const { plan, snapshots, flows, netWorth, start, baseline, liquid, real, oldBudgets } = d;
         const hasPlan = plan.salary > 0 || plan.monthly.length > 0 || plan.yearly.length > 0;
         const R = income(plan);
-        const returns = monthlyReturns(snapshots, flows, hasPlan ? R.offAccountYear / 12 : 0);
+        const returns = monthlyReturns(snapshots, flows, hasPlan ? R.offAccountYear / 12 : 0, netWorth);
         const entries = latestEntries(netWorth, snapshots);
         const alloc = allocation(entries);
         const proj = start && hasPlan ? project(plan, start) : null;

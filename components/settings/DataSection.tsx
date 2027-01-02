@@ -7,6 +7,8 @@ import { cn, parseCustomDate, firstOfMonthDbDate } from "@/lib/utils";
 import MonthYearPicker from "@/components/MonthYearPicker";
 import { FormattedNumberInput } from "@/components/FormattedNumberInput";
 import { EmptyHint } from "./EmptyHint";
+import { Amount } from "@/components/Amount";
+import { ownAmount } from "@/lib/holding-currency";
 
 export type DataSectionRow = { row: AssetEntry; originalIndex: number };
 
@@ -203,7 +205,7 @@ export function DataSection({
     onPreview,
     previewLabel,
 }: DataSectionProps) {
-    const { t, formatCurrency } = useTranslation();
+    const { t } = useTranslation();
     const [openFilter, setOpenFilter] = useState<FilterKey | null>(null);
 
     const renderSortIcon = (key: keyof AssetEntry) => (
@@ -551,13 +553,13 @@ export function DataSection({
                                     <td className="px-6 py-1.5 text-sm font-bold text-right tabular-nums">
                                         {editing ? (
                                             <FormattedNumberInput
-                                                value={row.Value}
+                                                value={ownAmount(row)}
                                                 onChange={(n) => onDataChange(originalIndex, "Value", n)}
                                                 compactSpinner
                                                 className={cellInputClass}
                                             />
                                         ) : (
-                                            <span className="text-foreground">{formatCurrency(row.Value)}</span>
+                                            <Amount rows={[row]} />
                                         )}
                                     </td>
                                     <td className="px-6 py-1.5 text-center">{renderRowActions(originalIndex)}</td>
@@ -650,14 +652,14 @@ export function DataSection({
                                         </p>
                                         {editing ? (
                                             <FormattedNumberInput
-                                                value={row.Value}
+                                                value={ownAmount(row)}
                                                 onChange={(n) => onDataChange(originalIndex, "Value", n)}
                                                 showSpinner={false}
                                                 className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-bold text-foreground focus:border-primary focus:outline-none"
                                             />
                                         ) : (
                                             <p className="text-lg font-black text-foreground tabular-nums">
-                                                {formatCurrency(row.Value)}
+                                                <Amount rows={[row]} />
                                             </p>
                                         )}
                                     </div>
