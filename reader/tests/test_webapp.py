@@ -52,3 +52,22 @@ def test_bad_input_is_a_message_not_a_crash(tmp_path, monkeypatch):
     webapp.start("[]", "{}")
     r = json.loads(webapp.act(json.dumps({"type": "set_row", "id": "x", "Value": "abc"})))
     assert not r["ok"] and "Valor inválido" in r["error"]
+
+
+def test_sent_month_stays_pinned_and_leaves_when_the_next_one_opens(tmp_path, monkeypatch):
+    import webapp
+    monkeypatch.setattr(webapp, "ROOT", tmp_path / "fr")
+    history = json.dumps([{"Date": "01/Nov/26", "Classification": "Renda Fixa", "Institution": "Nubank", "Asset": "X", "Value": 1}])
+    webapp.start("[]", "{}")
+    app = webapp.APP
+    app.pages["a.png"] = webapp.Page.from_dict({"name": "a.png", "width": 1, "height": 1, "tokens": []})
+    app.action({"type": "set_month", "month": "2026-11"})
+    webapp.finish("[]")
+    assert app.month == "2026-11" and app.saved_month == "2026-11-01"
+    # not saved in FinTrack yet: nothing is thrown away, and the prints keep their month
+    app.load_history([])
+    assert not app.drop_old_month(date(2026, 12, 20)) and app.month == "2026-11"
+    # saved, still the same closing month: kept; the next month opens: start empty
+    app.load_history(json.loads(history))
+    assert not app.drop_old_month(date(2026, 12, 5)) and app.pages
+    assert app.drop_old_month(date(2026, 12, 20)) and not app.pages and not app.month

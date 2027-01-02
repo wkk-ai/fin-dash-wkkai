@@ -15,7 +15,7 @@ import Sources from "@/components/plan/Sources";
 
 export default function PlanPage() {
     const { t, formatCompactCurrency } = useTranslation();
-    const { usd } = useCurrency();
+    const fx = useCurrency();
     const data = useHub();
     // Tab from the link (?tab=spending), kept in the address without adding history entries.
     // The first paint is the loading spinner on server and browser alike, so reading the address here is safe.
@@ -54,13 +54,21 @@ export default function PlanPage() {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
                 <div>
                     <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("plan.title", { target: formatCompactCurrency(data.plan.target) })}</h1>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{usd ? t("plan.usdNote") : t("plan.subtitle")}</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{fx.foreign ? t("plan.fxNote", { c: t(`currency.name.${fx.currency}`).toLowerCase() }) : t("plan.subtitle")}</p>
                 </div>
                 <p className={`flex items-center gap-1.5 text-xs font-semibold min-h-5 ${save === "error" ? "text-red-500" : "text-slate-500 dark:text-slate-400"}`} aria-live="polite">
                     {save !== "idle" && <span className="material-symbols-outlined text-[16px]">{save === "saving" ? "sync" : save === "saved" ? "cloud_done" : "error"}</span>}
                     {save !== "idle" && t(`plan.save.${save}`)}
                 </p>
             </div>
+
+            {save === "error" && (
+                <div role="alert" className="fixed bottom-24 md:bottom-6 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 items-center gap-3 rounded-xl bg-red-600 px-4 py-3 text-white shadow-lg">
+                    <span className="material-symbols-outlined text-[20px] shrink-0">cloud_off</span>
+                    <p className="min-w-0 flex-1 text-sm font-semibold">{t("plan.save.kept")}</p>
+                    <button type="button" onClick={data.retrySave} className="shrink-0 rounded-lg bg-white px-3 py-2 text-sm font-bold text-red-700 hover:bg-red-50 cursor-pointer">{t("closing.retry")}</button>
+                </div>
+            )}
 
             <PlanTabs active={tab} onChange={go} />
 

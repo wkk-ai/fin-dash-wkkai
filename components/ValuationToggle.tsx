@@ -31,7 +31,7 @@ export default function ValuationToggle() {
                         title={o.hint}
                         onClick={() => setMode(o.value)}
                         className={cn(
-                            "rounded-md px-2 sm:px-3 py-1.5 transition-colors cursor-pointer whitespace-nowrap",
+                            "rounded-md px-1.5 min-[375px]:px-2 min-[1440px]:px-3 py-1.5 transition-colors cursor-pointer whitespace-nowrap",
                             active
                                 ? "bg-surface text-primary shadow-sm"
                                 : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"

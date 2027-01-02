@@ -21,6 +21,8 @@ interface TagListEditorProps {
     onRename?: (oldName: string, newName: string) => void;
     onMerge?: (from: string, into: string) => void;
     saving: boolean;
+    /** A rename is running: no other change can start. */
+    locked?: boolean;
     onSave: () => void;
     emptyHint?: string;
 }
@@ -31,7 +33,7 @@ const inputClass =
 export function TagListEditor({
     title, icon, items, usedItems, search, onSearchChange,
     newValue, onNewValueChange, onAdd, onRemove, onRename, onMerge,
-    saving, onSave, emptyHint,
+    saving, locked = false, onSave, emptyHint,
 }: TagListEditorProps) {
     const { t } = useTranslation();
     const menuRef = useRef<HTMLDivElement>(null);
@@ -94,7 +96,7 @@ export function TagListEditor({
                     <span className="material-symbols-outlined text-[22px] shrink-0">{icon}</span>
                     <h4 className="text-sm font-bold uppercase tracking-wider truncate">{title}</h4>
                 </div>
-                <button type="button" onClick={onSave} disabled={saving} className="p-1.5 rounded-lg hover:bg-border text-slate-400 hover:text-primary transition-colors">
+                <button type="button" onClick={onSave} disabled={saving || locked} className="p-1.5 rounded-lg hover:bg-border text-slate-400 hover:text-primary transition-colors">
                     <span className={cn("material-symbols-outlined text-[18px]", saving && "animate-pulse")}>save</span>
                 </button>
             </div>
@@ -120,9 +122,10 @@ export function TagListEditor({
                             <div key={name} className="relative">
                                 <button
                                     type="button"
+                                    disabled={locked}
                                     onClick={() => (open ? closeMenu() : (setMenuChip(name), setRenameDraft(name), setMenuMode("actions")))}
                                     className={cn(
-                                        "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all",
+                                        "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all disabled:cursor-wait",
                                         inUse ? "bg-primary/10 text-primary border-primary/30" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-border opacity-80 hover:opacity-100"
                                     )}
                                 >

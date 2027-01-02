@@ -2,11 +2,12 @@
 import assert from "node:assert/strict";
 import { DEFAULT_PLAN } from "../lib/plan.ts";
 import type { PlanState } from "../lib/plan.ts";
-import { latestUsd, parseBcbRates, usdRate } from "../lib/insights.ts";
+import { latestRate, parseBcbRates, monthRate } from "../lib/insights.ts";
 import {
     allocation, closingStatus, compound, extraChoice, guessColumns, monthlyReturns, nextContribution, ownerSplit, parseBcbSeries, parseGenericCsv,
     planBudgets, planTrack, recurringChanges, reserveStatus, runScenario, tickerOf, upcomingBills, versusIndex,
 } from "../lib/insights.ts";
+import { dayState, monthState } from "../lib/data-health.ts";
 import type { Flow } from "../lib/cashflow.ts";
 
 const near = (a: number, b: number, tol = 0.01) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
@@ -95,15 +96,24 @@ near(g2[0].value, -40); assert.equal(g2[0].installmentTotal, 3); assert.equal(g2
 // a gap uses the month before; nothing to go by gives null (never a guessed rate).
 const rates = { monthly: parseBcbRates([{ data: "01/01/2030", valor: "5.0000" }, { data: "01/03/2030", valor: "4,0000" }, { data: "x", valor: "9" }]), latest: 6 };
 assert.deepEqual(rates.monthly, { "2030-01": 5, "2030-03": 4 });
-assert.equal(usdRate(rates, "2030-01"), 5);
-assert.equal(usdRate(rates, "2030-02"), 5);
-assert.equal(usdRate(rates, "2030-04"), 6);
-assert.equal(usdRate({ ...rates, latest: null }, "2030-04"), 4);
-assert.equal(usdRate(rates, "2029-12"), null);
-assert.equal(usdRate({ monthly: {}, latest: null }, "2030-01"), null);
+assert.equal(monthRate(rates, "2030-01"), 5);
+assert.equal(monthRate(rates, "2030-02"), 5);
+assert.equal(monthRate(rates, "2030-04"), 6);
+assert.equal(monthRate({ ...rates, latest: null }, "2030-04"), 4);
+assert.equal(monthRate(rates, "2029-12"), null);
+assert.equal(monthRate({ monthly: {}, latest: null }, "2030-01"), null);
 // Today's dollar: the daily rate, else the last closed month, else nothing.
-assert.equal(latestUsd(rates), 6);
-assert.equal(latestUsd({ ...rates, latest: null }), 4);
-assert.equal(latestUsd({ monthly: {}, latest: null }), null);
+assert.equal(latestRate(rates), 6);
+assert.equal(latestRate({ ...rates, latest: null }), 4);
+assert.equal(latestRate({ monthly: {}, latest: null }), null);
+
+// Data health: late only after the month it should already have.
+assert.equal(monthState("2030-04", "2030-05-10", 11), "ok"); // April is in, before it is due
+assert.equal(monthState("2030-03", "2030-05-10", 11), "ok");
+assert.equal(monthState("2030-03", "2030-05-11", 11), "late");
+assert.equal(monthState("2029-11", "2030-01-02", 11), "ok");
+assert.equal(monthState(null, "2030-01-02", 11), "failed");
+assert.equal(dayState("2029-12-31", "2030-01-02", 6), "ok");
+assert.equal(dayState("2029-12-20", "2030-01-02", 6), "late");
 
 console.log("insights: all checks passed");

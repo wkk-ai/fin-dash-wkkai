@@ -13,7 +13,7 @@ import { useChartBrush } from "@/lib/useChartBrush";
 import { fetchNetWorth } from "@/lib/supabase-data";
 import { applyValuation, useValuation } from "@/lib/valuation-context";
 import { useCurrency } from "@/lib/currency-context";
-import { UsdHistoryToggle } from "@/components/CurrencyToggle";
+import { FxHistoryToggle } from "@/components/CurrencyToggle";
 import { getAssetClassStyle, byAssetClassOrder } from "@/lib/asset-classes";
 
 type ProductGroup = { product: string; assets: AssetEntry[]; total: number };
@@ -52,11 +52,11 @@ const isProductExpandable = (assets: AssetEntry[]) => assets.length > 1;
 
 export default function Portfolio() {
     const { t, formatCurrency: formatReais, formatCompactCurrency: formatReaisCompact, locale } = useTranslation();
-    // Dollar view: this page converts the holdings itself (today's dollar for every month, or each month's own
-    // closing dollar) and everything below adds up from there. So it prints with the "already in dollars" formatters.
+    // Another currency: this page converts the holdings itself (today's rate for every month, or each month's own
+    // closing rate) and everything below adds up from there. So it prints with the "already converted" formatters.
     const fx = useCurrency();
-    const formatCurrency = fx.usd ? (v: number) => fx.formatUsd(v) : formatReais;
-    const formatCompactCurrency = fx.usd ? fx.formatUsdCompact : formatReaisCompact;
+    const formatCurrency = fx.foreign ? (v: number) => fx.format(v) : formatReais;
+    const formatCompactCurrency = fx.foreign ? fx.formatCompact : formatReaisCompact;
     const { resolvedTheme } = useTheme();
     const { mode } = useValuation();
     const [rawData, setData] = useState<AssetEntry[]>([]);
@@ -288,7 +288,7 @@ export default function Portfolio() {
 
     // Short numbers in the reader's language: "36,6 mil" (pt), "36.6K" (en).
     const formatAbbreviated = (num: number) =>
-        new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(num);
+        fx.hidden ? "••••" : new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(num);
     const formatPct = (num: number) =>
         num.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -346,14 +346,14 @@ export default function Portfolio() {
                 <div className="min-w-0">
                     <div className="flex items-center justify-between gap-3">
                         <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("portfolio.title")}</h1>
-                        <UsdHistoryToggle className="md:hidden" reserve />
+                        <FxHistoryToggle className="flex md:hidden" reserve />
                     </div>
                     <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">
                         {t("portfolio.subtitle", { date: formatSnapshotDate(currentDateStr, locale) })}
                     </p>
                 </div>
                 <div className="flex flex-row items-stretch gap-3 w-full md:w-auto md:items-center md:gap-4">
-                    <UsdHistoryToggle className="hidden md:flex" reserve />
+                    <FxHistoryToggle className="hidden md:flex" reserve />
                     {allDates.length > 0 && (
                         <div className="relative flex items-center shrink-0">
                             <select
@@ -556,7 +556,7 @@ export default function Portfolio() {
                                         <tr className="bg-surface text-[11px] sm:text-xs text-slate-500 font-semibold">
                                             <th className="px-4 py-3 w-[25%] sm:w-[25%]">{t("portfolio.institution")}</th>
                                             <th className="px-4 py-3 text-right w-[15%] sm:w-[15%]">{t("portfolio.currentValue")}</th>
-                                            <th className="px-4 py-3 text-right w-[15%] sm:w-[15%]">{t("portfolio.monthAbsVar").replace("R$", fx.usd ? "US$" : "R$")}</th>
+                                            <th className="px-4 py-3 text-right w-[15%] sm:w-[15%]">{t("portfolio.monthAbsVar").replace("R$", ({ BRL: "R$", USD: "US$", GBP: "£" } as const)[fx.foreign ? fx.currency : "BRL"])}</th>
                                             <th className="px-4 py-3 text-right w-[15%] sm:w-[15%]">{t("portfolio.monthVar")}</th>
                                             <th className="px-4 py-3 text-right w-[15%] sm:w-[15%]">{t("portfolio.weightTotal")}</th>
                                         </tr>
@@ -903,7 +903,7 @@ export default function Portfolio() {
                                                 <th className="px-4 py-3 w-[20%] sm:w-[22%]">{t("portfolio.institution")}</th>
                                                 <th className="px-4 py-3 w-[18%] sm:w-[18%]">{t("portfolio.asset")}</th>
                                                 <th className="px-4 py-3 text-right w-[18%] sm:w-[15%]">{t("portfolio.currentValue")}</th>
-                                                <th className="px-4 py-3 text-right w-[14%] sm:w-[12%]">{t("portfolio.monthAbsVar").replace("R$", fx.usd ? "US$" : "R$")}</th>
+                                                <th className="px-4 py-3 text-right w-[14%] sm:w-[12%]">{t("portfolio.monthAbsVar").replace("R$", ({ BRL: "R$", USD: "US$", GBP: "£" } as const)[fx.foreign ? fx.currency : "BRL"])}</th>
                                                 <th className="px-4 py-3 text-right w-[10%] sm:w-[10%]">{t("portfolio.monthVar")}</th>
                                                 <th className="px-4 py-3 text-right w-[10%] sm:w-[12%]">{t("portfolio.weightInCategory")}</th>
                                                 <th className="px-4 py-3 text-right w-[10%] sm:w-[11%]">{t("portfolio.weightTotal")}</th>

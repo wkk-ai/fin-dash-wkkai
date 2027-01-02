@@ -4,7 +4,7 @@ import { ReactNode } from "react";
 import { useTheme } from "next-themes";
 import { Kind } from "@/lib/cashflow";
 import { formatMonthYear } from "@/lib/utils";
-import { axis } from "@/lib/axis-dollar";
+import { axis } from "@/lib/axis-rate";
 
 /** Shared look for the cash-flow screens (same card style as the rest of the dashboard). */
 export function Card({ title, subtitle, action, children, className = "" }: {
@@ -78,11 +78,11 @@ export function monthLabel(month: string, locale: string, style: "long" | "short
 
 /** Round axis steps (1, 2, 2.5, 5 × 10ⁿ) so labels never read "R$ 650" between "1 mil" and "0". */
 export function niceTicks(min: number, max: number, target = 4, alreadyConverted = false): number[] {
-    // Dollar view: amounts stay in reais and are converted when printed, so steps that are round in reais would
-    // print as "US$ 88 mil". Find round steps in dollars and hand them back in reais.
+    // Another currency: amounts stay in reais and are converted when printed, so steps that are round in reais would
+    // print as "US$ 88 mil". Find round steps in that currency and hand them back in reais.
     // Charts that convert their own numbers pass alreadyConverted = true.
-    const axisDollar = axis.dollar;
-    if (axisDollar && !alreadyConverted) return niceTicks(min / axisDollar, max / axisDollar, target, true).map((v) => v * axisDollar);
+    const rate = axis.rate;
+    if (rate && !alreadyConverted) return niceTicks(min / rate, max / rate, target, true).map((v) => v * rate);
     const lo = Math.min(0, min), hi = Math.max(0, max);
     const span = hi - lo || 1;
     const raw = span / target;

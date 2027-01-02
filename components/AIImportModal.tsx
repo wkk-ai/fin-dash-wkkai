@@ -5,15 +5,15 @@ import { useTranslation } from "@/lib/i18n";
 import { parseCustomDate, firstOfMonthDbDate } from "@/lib/utils";
 import Portal from "./Portal";
 import { DataReviewModal, ProcessedRow } from "./DataReviewModal";
-import { fetchSettings as fetchSettingsData, appendNetWorth, appendNetWorthBatch, appendMovement, replaceNetWorth } from "@/lib/supabase-data";
+import { fetchSettings as fetchSettingsData, appendMovements, saveNetWorthRows } from "@/lib/supabase-data";
 import { supabase } from "@/lib/supabase";
+import type { WriteMode } from "@/lib/networth-write";
 
 interface Props {
     onClose: () => void;
 }
 
 type ImportType = "patrimonio" | "movimentacao";
-type ImportMode = "append" | "overwrite";
 type Step = "select" | "upload" | "processing" | "review";
 
 
@@ -22,7 +22,6 @@ export default function AIImportModal({ onClose }: Props) {
 
     const [step, setStep] = useState<Step>("select");
     const [importType, setImportType] = useState<ImportType | null>(null);
-    const [importMode, setImportMode] = useState<ImportMode>("append");
     const [file, setFile] = useState<File | null>(null);
     const [dragOver, setDragOver] = useState(false);
     const [processedData, setProcessedData] = useState<ProcessedRow[]>([]);
@@ -150,72 +149,34 @@ export default function AIImportModal({ onClose }: Props) {
         setProcessedData(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
     };
 
-    const handleConfirmImport = async (currentData: ProcessedRow[], currentMode: ImportMode) => {
+    const handleConfirmImport = async (currentData: ProcessedRow[], currentMode: WriteMode) => {
         if (currentData.length === 0) return;
         setImporting(true);
         setError(null);
 
         try {
 
-
-            if (currentMode === "overwrite") {
-                const dataToSend = currentData.map(r => {
-                    const dateObj = parseCustomDate(r.Date || "");
-                    const normalizedDate = isNaN(dateObj.getTime())
-                        ? firstOfMonthDbDate(new Date().getFullYear(), new Date().getMonth())
-                        : firstOfMonthDbDate(dateObj.getUTCFullYear(), dateObj.getUTCMonth());
-
-                    if (importType === "patrimonio") {
-                        return {
-                            Date: normalizedDate,
-                            Classification: r.Classification || "",
-                            Institution: "",
-                            ProductType: r.Asset || "",
-                            Asset: r.Asset || "",
-                            Value: r.Value
-                        };
-                    }
-                    return {
-                        Date: normalizedDate,
-                        Description: r.Description,
-                        Category: r.Category,
-                        Type: r.Value >= 0 ? "Income" as const : "Expense" as const,
-                        Value: r.Value
-                    };
-                });
-
-                if (importType === "patrimonio") {
-                    await replaceNetWorth(dataToSend as any);
-                } else {
-                    // Movements are never wiped: "overwrite" only applies to the portfolio snapshot.
-                    for (const m of dataToSend as any[]) await appendMovement(m);
-                }
+            const monthOf = (date: string) => {
+                const d = parseCustomDate(date || "");
+                return firstOfMonthDbDate(d.getUTCFullYear(), d.getUTCMonth());
+            };
+            if (importType === "patrimonio") {
+                await saveNetWorthRows(currentData.map((r) => ({
+                    Date: monthOf(r.Date),
+                    Classification: r.Classification || "",
+                    Institution: r.Institution || "",
+                    ProductType: r.ProductType || "",
+                    Asset: r.Asset || "",
+                    Value: r.Value,
+                })), currentMode);
             } else {
-                for (const r of currentData) {
-                    const dateObj = parseCustomDate(r.Date || "");
-                    const normalizedDate = isNaN(dateObj.getTime())
-                        ? firstOfMonthDbDate(new Date().getFullYear(), new Date().getMonth())
-                        : firstOfMonthDbDate(dateObj.getUTCFullYear(), dateObj.getUTCMonth());
-
-                    if (importType === "patrimonio") {
-                        await appendNetWorth({
-                            Date: normalizedDate,
-                            Classification: r.Classification || "",
-                            Institution: "",
-                            ProductType: r.Asset || "",
-                            Asset: r.Asset || "",
-                            Value: r.Value,
-                        });
-                    } else {
-                        await appendMovement({
-                            Date: normalizedDate,
-                            Description: r.Description,
-                            Category: r.Category,
-                            Type: r.Value >= 0 ? "Income" : "Expense",
-                            Value: r.Value,
-                        });
-                    }
-                }
+                await appendMovements(currentData.map((r) => ({
+                    Date: monthOf(r.Date),
+                    Description: r.Description,
+                    Category: r.Category,
+                    Type: r.Value >= 0 ? "Income" as const : "Expense" as const,
+                    Value: r.Value,
+                })));
             }
 
             // Dispatch events so pages refresh

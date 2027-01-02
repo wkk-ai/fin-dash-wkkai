@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { compound } from "@/lib/insights";
 import { useChartBrush } from "@/lib/useChartBrush";
 import { useCurrency } from "@/lib/currency-context";
-import { UsdHistoryToggle } from "@/components/CurrencyToggle";
+import { FxHistoryToggle } from "@/components/CurrencyToggle";
 import { Card, ChartTooltip, monthLabel, monthLabelTitle, niceTicks, prettyName, useFlowColors } from "@/components/flow/ui";
 import { useMoney } from "@/components/plan/ui";
 import { useDuration } from "@/components/plan/Overview";
@@ -52,43 +52,44 @@ export function WealthCard({ h, className }: { h: Hub; className?: string }) {
     const reais = useMoney();
     const pct = usePct();
     const c = useFlowColors();
-    // Dollar view: this card converts its own numbers, because its history can use today's dollar for every
-    // month or each month's own closing dollar. With each month's dollar, the plan line and the "saved / earned"
-    // split do not apply (the future dollar is unknown), so they give way to the dollar of the month.
+    // Another currency: this card converts its own numbers, because its history can use today's rate for every
+    // month or each month's own closing rate. With each month's rate, the plan line and the "saved / earned"
+    // split do not apply (the future rate is unknown), so they give way to the rate of the month.
     const fx = useCurrency();
+    const coin = t(`currency.name.${fx.currency}`);
     const byMonth = fx.history === "month";
-    const inUsd = fx.usd ? h.snapshots.flatMap((s) => { const v = fx.toUsd(s.value, s.month); return v == null ? [] : [{ ...s, value: v }]; }) : [];
-    const usd = inUsd.length > 0;
-    const snapshots = usd ? inUsd : h.snapshots;
-    const money = usd ? (v: number) => fx.formatUsd(Math.round(v) || 0, 0) : reais;
-    const compact = usd ? fx.formatUsdCompact : formatCompactCurrency;
+    const converted = fx.foreign ? h.snapshots.flatMap((s) => { const v = fx.convert(s.value, s.month); return v == null ? [] : [{ ...s, value: v }]; }) : [];
+    const foreign = converted.length > 0;
+    const snapshots = foreign ? converted : h.snapshots;
+    const money = foreign ? (v: number) => fx.format(Math.round(v) || 0, 0) : reais;
+    const compact = foreign ? fx.formatCompact : formatCompactCurrency;
     const last = snapshots[snapshots.length - 1];
     const prev = snapshots.length > 1 ? snapshots[snapshots.length - 2] : null;
     const delta = prev ? last.value - prev.value : null;
-    const found = usd && byMonth ? null : h.returns.find((r) => r.month === last.month) || null;
-    const ret = found && usd ? { ...found, newMoney: fx.toUsd(found.newMoney, last.month) ?? 0 } : found;
-    const dollar = usd ? fx.rate(last.month) : null;
-    const dollarBefore = usd && byMonth && prev ? fx.rate(prev.month) : null;
-    const goods = usd ? fx.toUsd(h.goods, last.month) ?? 0 : h.goods;
+    const found = foreign && byMonth ? null : h.returns.find((r) => r.month === last.month) || null;
+    const ret = found && foreign ? { ...found, newMoney: fx.convert(found.newMoney, last.month) ?? 0 } : found;
+    const rate = foreign ? fx.rate(last.month) : null;
+    const rateBefore = foreign && byMonth && prev ? fx.rate(prev.month) : null;
+    const goods = foreign ? fx.convert(h.goods, last.month) ?? 0 : h.goods;
     const expected = Object.fromEntries(h.track.map((p) => [p.month, p.expected]));
-    const data = snapshots.slice(-36).map((s) => ({ month: s.month, value: s.value, plan: h.track.length > 1 && expected[s.month] != null && !(usd && byMonth) ? (usd ? fx.toUsd(expected[s.month], s.month) : expected[s.month]) : null }));
+    const data = snapshots.slice(-36).map((s) => ({ month: s.month, value: s.value, plan: h.track.length > 1 && expected[s.month] != null && !(foreign && byMonth) ? (foreign ? fx.convert(expected[s.month], s.month) : expected[s.month]) : null }));
     const values = data.flatMap((p) => [p.value, p.plan ?? p.value]);
-    const ticks = niceTicks(Math.min(...values) * 0.98, Math.max(...values), 4, usd);
+    const ticks = niceTicks(Math.min(...values) * 0.98, Math.max(...values), 4, foreign);
     // Click and drag (or slide a finger) between two months to read the change between them.
     const brush = useChartBrush(data, "value", "month");
     const span = brush.selectionBounds;
     return (
         <Card className={className}>
-            {/* Own row, with its place kept on wide screens, so the numbers below do not move when dollars are switched on. */}
+            {/* Own row, with its place kept on wide screens, so the numbers below do not move when the currency changes. */}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{t("hub.wealth.title", { month: monthLabel(last.month, locale) })}</p>
-                <UsdHistoryToggle className="hidden sm:flex" reserve />
-                <UsdHistoryToggle className="sm:hidden" />
-                {dollar && (
+                <FxHistoryToggle className="hidden sm:flex" reserve />
+                <FxHistoryToggle className="flex sm:hidden" />
+                {rate && (
                     <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                        {t(byMonth ? "hub.wealth.dollar" : "hub.wealth.dollarToday")}{" "}
-                        <span className="font-bold text-foreground">{new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" }).format(dollar)}</span>
-                        {dollarBefore ? ` (${pct(dollar / dollarBefore - 1, 1, true)})` : null}
+                        {t(byMonth ? "currency.month" : "currency.today", { c: coin })}{" "}
+                        <span className="font-bold text-foreground">{new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" }).format(rate)}</span>
+                        {rateBefore ? ` (${pct(rate / rateBefore - 1, 1, true)})` : null}
                     </p>
                 )}
             </div>
@@ -139,7 +140,7 @@ export function WealthCard({ h, className }: { h: Hub; className?: string }) {
                         </defs>
                         <CartesianGrid stroke={c.grid} strokeDasharray="3 3" vertical={false} />
                         <XAxis dataKey="month" tick={{ fill: c.axis, fontSize: 11 }} tickLine={false} axisLine={false} interval="equidistantPreserveStart" minTickGap={28} tickFormatter={(m) => monthLabel(m, locale, "short")} />
-                        <YAxis ticks={ticks} domain={[ticks[0], ticks[ticks.length - 1]]} tick={{ fill: c.axis, fontSize: 11 }} tickLine={false} axisLine={false} width={usd ? 78 : 62} tickFormatter={(v) => compact(v)} />
+                        <YAxis ticks={ticks} domain={[ticks[0], ticks[ticks.length - 1]]} tick={{ fill: c.axis, fontSize: 11 }} tickLine={false} axisLine={false} width={foreign ? 78 : 62} tickFormatter={(v) => compact(v)} />
                         <Tooltip content={({ active, payload, label }) => !brush.isDragging && active && payload?.length ? (
                             <ChartTooltip title={monthLabel(String(label), locale)} rows={payload.filter((p) => p.value != null).map((p) => ({ label: p.dataKey === "plan" ? t("hub.wealth.plan") : t("hub.wealth.real"), value: money(Number(p.value)), color: p.dataKey === "plan" ? c.categorical[3] : c.invest }))} />
                         ) : null} />

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useLayoutEffect } from "react";
 import { useTheme } from "next-themes";
 import { useLanguage } from "@/lib/language-context";
-import { formatNumber, parseFormattedNumber, type Locale } from "@/lib/utils";
+import { editableNumber, formatNumber, parseFormattedNumber, type Locale } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 
 const HOLD_DELAY_MS = 400;
@@ -40,19 +40,32 @@ export function FormattedNumberInput({ value, onChange, className, placeholder, 
         ? editStr
         : (Number.isNaN(value) || value === 0 ? "" : formatNumber(value, locale as Locale));
 
+    const touched = useRef(false);
     const handleFocus = () => {
+        touched.current = false;
         setIsEditing(true);
-        setEditStr(value === 0 ? "" : String(value));
+        setEditStr(editableNumber(value, locale as Locale));
     };
 
+    // Select the old number so typing replaces it instead of gluing digits to it: at once, and again after a click placed the cursor.
+    useLayoutEffect(() => {
+        if (!isEditing) return;
+        inputRef.current?.select();
+        const frame = requestAnimationFrame(() => { if (!touched.current) inputRef.current?.select(); });
+        return () => cancelAnimationFrame(frame);
+    }, [isEditing]);
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        touched.current = true;
         setEditStr(e.target.value);
     };
 
-    const handleBlur = () => {
-        const parsed = parseFormattedNumber(editStr, locale as Locale);
-        const final = Number.isNaN(parsed) ? 0 : parsed;
-        onChange(final);
+    const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+        // Passing through the field without typing changes nothing.
+        if (touched.current) {
+            const parsed = parseFormattedNumber(e.currentTarget.value, locale as Locale);
+            onChange(Number.isNaN(parsed) ? 0 : parsed);
+        }
         setIsEditing(false);
         setEditStr("");
     };
@@ -61,6 +74,7 @@ export function FormattedNumberInput({ value, onChange, className, placeholder, 
         const base = isEditingRef.current ? (parseFormattedNumber(editStrRef.current, locale as Locale) || 0) : valueRef.current;
         const next = Math.max(0, base + delta);
         valueRef.current = next;
+        touched.current = false;
         onChange(next);
         setIsEditing(false);
         setEditStr("");

@@ -99,7 +99,7 @@
     "attention": "Atenção",
     "emptyDbWarning": "A base de dados não pode ser salva vazia. Isso deletaria todos os seus ativos.",
     "saveChangesConfirm": "Salvar Alterações",
-    "saveConfirmMessage": "Deseja salvar as alterações em {count} registros no banco de dados? Isso sobrescreverá o arquivo CSV.",
+    "saveConfirmMessage": "{changed} linhas alteradas e {removed} apagadas. O resto não muda.",
     "success": "Sucesso",
     "dbSaved": "Base de dados salva com sucesso!",
     "error": "Erro",
@@ -176,19 +176,19 @@
     "unsavedChanges": "Alterações não salvas na base",
     "previewChanges": "Prévia",
     "previewTitle": "Prévia das alterações",
-    "previewMessage": "{added} novos, {removed} removidos, {changed} alterados. Total: {count} registros.",
+    "previewMessage": "{changed} alteradas, {removed} apagadas. Total: {count} linhas.",
     "backupTitle": "Backup e downloads",
     "backupSubtitle": "Baixe seus dados com segurança.",
     "backupFull": "Backup completo (JSON)",
-    "backupFullDesc": "Patrimônio, movimentações, metas e tags em um arquivo.",
+    "backupFullDesc": "Patrimônio, lançamentos, metas, tags, regras, títulos, Plano e leitor de prints.",
     "backupNow": "Baixar backup",
     "backupDone": "Backup baixado.",
     "downloadCsvDesc": "Planilha CSV do patrimônio filtrado.",
     "downloadExcelDesc": "Planilha Excel do patrimônio filtrado.",
     "exportPdfDesc": "PDF das abas do app.",
     "dangerZone": "Zona de risco",
-    "dangerZoneDesc": "Importar sobrescreve a base atual. Faça backup antes.",
-    "importDangerDesc": "CSV, Excel ou JSON de backup. Substitui o patrimônio.",
+    "dangerZoneDesc": "Um CSV ou Excel mostra o que muda antes de gravar. Um backup troca tudo.",
+    "importDangerDesc": "CSV, Excel ou backup em JSON.",
     "accountTitle": "Sua conta",
     "accountEmail": "E-mail",
     "accountNoEmail": "Sem e-mail",
@@ -202,7 +202,17 @@
     "dataEmptyDesc": "Importe um arquivo ou adicione patrimônio pelo app.",
     "budgetFromPlan": "O orçamento vem do Plano",
     "budgetFromPlanHint": "Cada linha de gasto ligada a uma categoria vira o teto dela no Fluxo.",
-    "budgetOpenPlan": "Editar no Plano"
+    "budgetOpenPlan": "Editar no Plano",
+    "loadError": "Não consegui ler seus dados",
+    "loadErrorHint": "Nada foi apagado. Confira a internet e tente de novo.",
+    "backupError": "Não consegui ler tudo. Nenhum arquivo foi baixado.",
+    "restoreTitle": "Restaurar backup",
+    "restoreMessage": "Backup de {when}: {worth} linhas de patrimônio, {moves} lançamentos, {goals} metas, {plan}. Isso troca o que está no app agora. Antes, baixo uma cópia do que existe hoje.",
+    "restorePlanYes": "com o Plano",
+    "restorePlanNo": "sem o Plano (ele fica como está)",
+    "restoreConfirm": "Trocar tudo",
+    "restoreDone": "Backup restaurado.",
+    "restoreError": "Não deu para restaurar. Seus dados ficaram como estavam."
   },
   "addAsset": {
     "title": "Adicionar Patrimônio",
@@ -345,15 +355,7 @@
     "updateHowTarget": "Os números que você digitar serão gravados no mês escolhido: {date} (sempre dia 1).",
     "updateHowRef": "\"Antes\" vem do mês anterior ao escolhido (referência: {date}, antes de {target}). Só comparação — não é o valor alterado.",
     "updateHowRefNone": "Não há mês anterior ao selecionado para comparar.",
-    "updateHowAntes": "Escolha abaixo se quer acrescentar linhas ou substituir o mês inteiro.",
-    "updateMonthExists": "Já existem dados em {date}. Com \"Substituir\", eles serão apagados e trocados pelos novos.",
-    "writeAppend": "Acrescentar",
-    "writeAppendDesc": "Adiciona linhas novas nesse mês. Não apaga o que já existe.",
-    "writeOverride": "Substituir mês",
-    "writeOverrideDesc": "Apaga tudo desse mês e grava só o que você preencheu.",
     "beforeLabel": "Antes ({date}): {amount}",
-    "savedAppend": "{count} linha(s) acrescentada(s) em {date}.",
-    "savedOverride": "Mês {date} substituído ({count} linha(s)).",
     "pick": {
       "close": "Fechar o mês",
       "closeDesc": "Patrimônio e extratos",
@@ -382,7 +384,15 @@
     "exAsset": "Ex.: Cofrinhos",
     "exDescription": "Ex.: mercado, salário",
     "newValue": "Novo valor",
-    "typeCategory": "Digite a categoria"
+    "typeCategory": "Digite a categoria",
+    "askOpenMonth": "{month} ainda não foi fechado. Só este ativo no mês faria o patrimônio parecer cair.",
+    "askUseLast": "Usar {month}, o último fechado",
+    "askCloseMonth": "Preencher {month} inteiro",
+    "askSaveAnyway": "Salvar assim mesmo",
+    "askExists": "{asset} já está em {month} com {before}. Salvar troca o valor para {after}.",
+    "askBlank": "{n} ativos em branco não entram em {month}, e o total fica sem eles: {list}",
+    "noCurve": "Salvo. {n} títulos sem valor na curva neste mês: feche com os prints para calcular.",
+    "keptCurve": "Salvo. O valor na curva de {n} títulos ficou como estava."
   },
   "filters": {
     "thisWeek": "Esta Semana",
@@ -575,7 +585,19 @@
       },
       "isCard": "É fatura de cartão (compras positivas)",
       "owner": "De quem é",
-      "ownerMe": "Meu"
+      "ownerMe": "Meu",
+      "bankPick": "Escolha o banco",
+      "historyError": "Não consegui ler seus lançamentos para comparar. Tente de novo.",
+      "repeatTitle": "Linhas que parecem já digitadas à mão: {n}",
+      "repeatAll": "Todas são a mesma",
+      "repeatTyped": "À mão, no mesmo mês e valor: {name}",
+      "repeat": {
+        "same": "É a mesma",
+        "two": "São duas"
+      },
+      "skipOther": "Pular {n} linhas já salvas de outro arquivo (mesmo dia, texto e valor)",
+      "needBank": "Escolha o banco de cada arquivo para salvar.",
+      "needAnswer": "Responda {n} possíveis repetições para salvar."
     },
     "bridge": {
       "title": "Fluxo e patrimônio",
@@ -658,7 +680,8 @@
     "save": {
       "saving": "Salvando",
       "saved": "Salvo",
-      "error": "Não salvou. Tente de novo."
+      "error": "Não salvou. Tente de novo.",
+      "kept": "O Plano não salvou. Sua mudança está guardada neste aparelho."
     },
     "dur": {
       "year": "{n} ano",
@@ -946,7 +969,7 @@
       "left": "Sobra por mês",
       "lowest": "Menor caixa"
     },
-    "usdNote": "Campos em reais. Resultados pelo dólar de hoje."
+    "fxNote": "Campos em reais. Resultados pela cotação de hoje ({c})."
   },
   "hub": {
     "title": "Resumo",
@@ -968,9 +991,7 @@
       "earned": "Rendeu",
       "real": "Real",
       "plan": "Plano",
-      "dragHint": "Arraste para medir a variação",
-      "dollar": "Dólar no mês",
-      "dollarToday": "Dólar hoje"
+      "dragHint": "Arraste para medir a variação"
     },
     "plan": {
       "title": "Plano",
@@ -1101,24 +1122,51 @@
     "colCategory": "Categoria",
     "colAsset": "Ativo",
     "colValue": "Valor",
-    "modeTitle": "Como importar",
-    "append": "Somar ao que já existe",
-    "appendHint": "Mantém o histórico e adiciona estas linhas.",
-    "overwrite": "Substituir o período",
-    "overwriteHint": "Apaga o que há no período e grava estas linhas.",
     "importing": "Importando...",
     "confirm": "Importar"
   },
   "currency": {
     "label": "Moeda",
-    "brlHint": "Em reais",
-    "usdHint": "Em dólares, pelo dólar de hoje (PTAX, Banco Central)",
-    "historyLabel": "Dólar do histórico",
-    "today": "Dólar de hoje",
-    "month": "Dólar do mês",
-    "todayHint": "Todos os meses pelo dólar de hoje",
-    "monthHint": "Cada mês pelo dólar de fechamento daquele mês",
-    "todayShort": "Dólar hoje",
-    "monthShort": "do mês"
+    "BRL": "Em reais",
+    "hint": "{c} em {d}: {v}. Fonte: Banco Central",
+    "missing": "Sem cotação do Banco Central agora",
+    "historyLabel": "Cotação do histórico",
+    "today": "{c} de hoje",
+    "month": "{c} do mês",
+    "todayHint": "Todos os meses pela cotação de hoje",
+    "monthHint": "Cada mês pela cotação de fechamento daquele mês",
+    "todayShort": "{c} hoje",
+    "monthShort": "do mês",
+    "name": {
+      "BRL": "Real",
+      "USD": "Dólar",
+      "GBP": "Libra"
+    },
+    "hide": "Esconder valores",
+    "show": "Mostrar valores"
+  },
+  "write": {
+    "question": "Como gravar",
+    "merge": "Atualizar",
+    "mergeHint": "Troca os valores e adiciona o que falta. Não apaga nada.",
+    "replace": "Substituir o mês",
+    "replaceHint": "O que não está aqui sai deste mês. Os outros meses não mudam.",
+    "change": "{b} ({bn} ativos) vira {a} ({an} ativos)",
+    "newMonth": "mês novo: {a} ({an} ativos)",
+    "moreMonths": "e mais {n} meses antes destes",
+    "leaving": "Saem do mês ({n}): {list}"
+  },
+  "health": {
+    "title": "Saúde dos dados",
+    "closing": "Último fechamento",
+    "statements": "Extratos",
+    "account": "conta",
+    "card": "cartão",
+    "stocks": "Ações",
+    "loading": "Conferindo…",
+    "ok": "Em dia",
+    "late": "Atrasado",
+    "failed": "Não respondeu",
+    "empty": "Sem dados"
   }
 }

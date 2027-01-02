@@ -24,6 +24,7 @@ export interface DataSectionProps {
     assets: string[];
     editingRowIndex: number | null;
     onEditingRowIndexChange: (index: number | null) => void;
+    onCancelEdit: () => void;
     onDataChange: (originalIndex: number, field: keyof AssetEntry, value: string | number) => void;
     sortConfig: AssetSortConfig;
     onSort: (key: keyof AssetEntry) => void;
@@ -182,6 +183,7 @@ export function DataSection({
     assets,
     editingRowIndex,
     onEditingRowIndexChange,
+    onCancelEdit,
     onDataChange,
     sortConfig,
     onSort,
@@ -235,7 +237,7 @@ export function DataSection({
                     </button>
                     <button
                         type="button"
-                        onClick={() => onEditingRowIndexChange(null)}
+                        onClick={onCancelEdit}
                         className="text-slate-300 hover:text-slate-500 transition-all"
                         aria-label={t("common.cancel")}
                     >

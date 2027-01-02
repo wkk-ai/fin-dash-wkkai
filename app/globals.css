@@ -138,3 +138,9 @@ body {
 .recharts-surface g:focus-visible {
   outline: none;
 }
+
+/* Hidden values (eye in the top bar): typed amounts and the print reader blur; printed amounts already lose their digits. */
+.hide-values input[inputmode="decimal"],
+.hide-values .money {
+  filter: blur(7px);
+}

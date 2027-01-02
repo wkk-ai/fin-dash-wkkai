@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "@/lib/i18n";
 import { parseCustomDate } from "@/lib/utils";
 import Portal from "./Portal";
 import { FormattedNumberInput } from "./FormattedNumberInput";
 import { CustomCombobox } from "./CustomCombobox";
-import { fetchSettings as fetchSettingsData } from "@/lib/supabase-data";
+import { fetchNetWorth, fetchSettings as fetchSettingsData } from "@/lib/supabase-data";
+import { planNetWorthWrite, type WriteMode } from "@/lib/networth-write";
+import type { AssetEntry } from "@/types/database";
+import MonthImpact from "./new-entry/MonthImpact";
 
 export interface ProcessedRow {
     id: string;
@@ -22,20 +25,21 @@ export interface ProcessedRow {
 }
 
 type ImportType = "patrimonio" | "movimentacao";
-type ImportMode = "append" | "overwrite";
 
 interface Props {
     type: ImportType;
     initialData: ProcessedRow[];
     onClose: () => void;
-    onImport: (data: ProcessedRow[], mode: ImportMode) => Promise<void>;
+    onImport: (data: ProcessedRow[], mode: WriteMode) => Promise<void>;
     isImporting?: boolean;
 }
 
 export function DataReviewModal({ type, initialData, onClose, onImport, isImporting = false }: Props) {
     const { t } = useTranslation();
     const [processedData, setProcessedData] = useState<ProcessedRow[]>(initialData);
-    const [importMode, setImportMode] = useState<ImportMode>("append");
+    const [importMode, setImportMode] = useState<WriteMode>("merge")
+    /** What is saved now, to show the effect before importing. Null = not read yet. */
+    const [history, setHistory] = useState<AssetEntry[] | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     // Categories/Assets state
@@ -56,6 +60,14 @@ export function DataReviewModal({ type, initialData, onClose, onImport, isImport
     }, []);
 
     const isMovimentacao = type === "movimentacao";
+
+    useEffect(() => {
+        if (!isMovimentacao) fetchNetWorth().then(setHistory).catch((e) => setError(e.message));
+    }, [isMovimentacao]);
+
+    const months = useMemo(() => (history && !isMovimentacao ? planNetWorthWrite(history, processedData.map((r) => ({
+        Date: r.Date, Classification: r.Classification || "", Institution: r.Institution || "", ProductType: r.ProductType || "", Asset: r.Asset || "", Value: r.Value, ValueCurve: r.ValueCurve ?? null,
+    })), importMode).months : []), [history, isMovimentacao, processedData, importMode]);
 
     // Date helpers
     const dbDateToInputDate = (dbDate: string) => {
@@ -272,47 +284,9 @@ export function DataReviewModal({ type, initialData, onClose, onImport, isImport
                         </div>
                     </div>
 
-                    {/* Import Settings */}
-                    <div className="px-6 mt-5">
-                        <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4">
-                            <div className="flex items-center gap-2 mb-3">
-                                <span className="material-symbols-outlined text-slate-400 text-[18px]">settings</span>
-                                <h3 className="text-sm font-bold text-slate-800 dark:text-white">{t("ai.modeTitle")}</h3>
-                            </div>
-                            <div className="grid grid-cols-2 gap-3">
-                                <button
-                                    onClick={() => setImportMode("append")}
-                                    className={`flex items-start gap-3 p-3 rounded-xl border transition-all cursor-pointer ${importMode === "append"
-                                        ? "border-primary/50 bg-primary/5"
-                                        : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:border-slate-600"
-                                        }`}
-                                >
-                                    <div className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${importMode === "append" ? "border-primary" : "border-slate-300 dark:border-slate-600"}`}>
-                                        {importMode === "append" && <div className="w-2 h-2 rounded-full bg-primary" />}
-                                    </div>
-                                    <div className="text-left">
-                                        <p className="text-sm font-bold text-slate-800 dark:text-white">{t("ai.append")}</p>
-                                        <p className="text-xs text-slate-400 mt-0.5">{t("ai.appendHint")}</p>
-                                    </div>
-                                </button>
-                                <button
-                                    onClick={() => setImportMode("overwrite")}
-                                    className={`flex items-start gap-3 p-3 rounded-xl border transition-all cursor-pointer ${importMode === "overwrite"
-                                        ? "border-primary/50 bg-primary/5"
-                                        : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:border-slate-600"
-                                        }`}
-                                >
-                                    <div className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${importMode === "overwrite" ? "border-primary" : "border-slate-300 dark:border-slate-600"}`}>
-                                        {importMode === "overwrite" && <div className="w-2 h-2 rounded-full bg-primary" />}
-                                    </div>
-                                    <div className="text-left">
-                                        <p className="text-sm font-bold text-slate-800 dark:text-white">{t("ai.overwrite")}</p>
-                                        <p className="text-xs text-slate-400 mt-0.5">{t("ai.overwriteHint")}</p>
-                                    </div>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+                    {months.length > 0 && (
+                        <div className="px-6 mt-5"><MonthImpact months={months} mode={importMode} onModeChange={setImportMode} /></div>
+                    )}
 
                     {error && (
                         <div className="mx-6 mt-3 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
@@ -328,11 +302,11 @@ export function DataReviewModal({ type, initialData, onClose, onImport, isImport
                         </div>
                         <div className="flex items-center gap-2 flex-shrink-0">
                             <button onClick={onClose} className="px-5 py-2.5 text-sm font-bold text-red-400/80 hover:text-red-400 dark:bg-red-500/5 hover:bg-red-500/10 transition-colors rounded-xl border border-red-500/10 hover:border-red-500/30 cursor-pointer">
-                                Cancelar
+                                {t("common.cancel")}
                             </button>
                             <button
                                 onClick={handleConfirmImport}
-                                disabled={isImporting || processedData.length === 0}
+                                disabled={isImporting || processedData.length === 0 || (!isMovimentacao && !history)}
                                 className="px-6 py-2.5 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-lg shadow-primary/20 transition-all disabled:opacity-50 flex items-center gap-2 cursor-pointer"
                             >
                                 {isImporting ? t("ai.importing") : t("ai.confirm")}
