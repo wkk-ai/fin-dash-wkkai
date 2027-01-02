@@ -1,8 +1,7 @@
-"""Local development: rebuild public/stocks/data from a saved snapshot (the repo's `data` branch) without fetching anything.
+"""Local development: rescore a saved copy of the stock data without fetching anything.
 
-  git fetch --depth=1 origin data:refs/remotes/origin/data
-  mkdir -p /tmp/snap && git archive origin/data | tar -x -C /tmp/snap
-  python -m pipeline.dev_rebuild /tmp/snap
+The data is private: <folder> is a copy made by `python -m pipeline.run` or downloaded from the `stocks` bucket.
+  python -m pipeline.dev_rebuild <folder>
 """
 from __future__ import annotations
 

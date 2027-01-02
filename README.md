@@ -10,9 +10,9 @@ One personal finance app, published at https://wkk-ai.github.io/fin-dash-wkkai/ 
 
 ## How the stock data gets there
 
-1. `.github/workflows/deploy.yml` runs on every push and every weekday after the B3 close.
-2. On the daily run it executes `python -m pipeline.run`: Fundamentus (B3), Yahoo Finance (S&P 500, prices), Banco Central (Selic, IPCA), plus the multi-year statements in `pipeline/data/fundamentals.json` (refreshed weekly by `stocks-history.yml` from CVM and SEC).
-3. The result is written to `public/stocks/data/` (never committed), saved to the `stocks-data` branch, and published with the site. A push reuses the last snapshot, so code changes deploy in about two minutes.
+1. `.github/workflows/stocks-daily.yml` runs every weekday after the B3 close.
+2. It executes `python -m pipeline.run`: Fundamentus (B3), Yahoo Finance (S&P 500, prices), Banco Central (Selic, IPCA), plus the multi-year statements in `pipeline/data/fundamentals.json` (refreshed weekly by `stocks-history.yml` from CVM and SEC).
+3. The result is sent to the `stocks-upload` function (`supabase/functions/`), which saves it in the private `stocks` bucket in Supabase. Only someone signed in to the app can read it. It must never go into the site, a branch or a workflow artifact: the repository and the site are public.
 4. If the repository secret `DATABASE_URL` is set, each run also stores the daily history in Neon Postgres.
 
 Scoring rules are documented in `.claude/skills/financial-expert/SKILL.md`.
@@ -24,7 +24,7 @@ npm ci
 npm run dev        # http://localhost:3000
 ```
 
-Stock data for local work: `git fetch origin stocks-data && mkdir -p public/stocks/data && git archive FETCH_HEAD | tar -x -C public/stocks/data`.
+Stock data comes from the private bucket after you sign in, also on localhost.
 
 ## Fechamento (print reader)
 
