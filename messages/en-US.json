@@ -99,7 +99,7 @@
     "attention": "Attention",
     "emptyDbWarning": "The database cannot be saved empty. This would delete all your assets.",
     "saveChangesConfirm": "Save Changes",
-    "saveConfirmMessage": "Do you want to save changes to {count} records in the database? This will overwrite the CSV file.",
+    "saveConfirmMessage": "{changed} rows changed and {removed} deleted. The rest stays the same.",
     "success": "Success",
     "dbSaved": "Database saved successfully!",
     "error": "Error",
@@ -176,19 +176,19 @@
     "unsavedChanges": "Unsaved database changes",
     "previewChanges": "Preview",
     "previewTitle": "Change preview",
-    "previewMessage": "{added} added, {removed} removed, {changed} changed. Total: {count} records.",
+    "previewMessage": "{changed} changed, {removed} deleted. Total: {count} rows.",
     "backupTitle": "Backup and downloads",
     "backupSubtitle": "Download your data safely.",
     "backupFull": "Full backup (JSON)",
-    "backupFullDesc": "Wealth, movements, goals and tags in one file.",
+    "backupFullDesc": "Net worth, entries, goals, tags, rules, bonds, Plan and screenshot reader.",
     "backupNow": "Download backup",
     "backupDone": "Backup downloaded.",
     "downloadCsvDesc": "CSV of filtered wealth data.",
     "downloadExcelDesc": "Excel of filtered wealth data.",
     "exportPdfDesc": "PDF of app tabs.",
     "dangerZone": "Danger zone",
-    "dangerZoneDesc": "Import overwrites current data. Back up first.",
-    "importDangerDesc": "CSV, Excel or backup JSON. Replaces wealth data.",
+    "dangerZoneDesc": "A CSV or Excel file shows what changes before saving. A backup replaces everything.",
+    "importDangerDesc": "CSV, Excel or JSON backup.",
     "accountTitle": "Your account",
     "accountEmail": "Email",
     "accountNoEmail": "No email",
@@ -202,7 +202,17 @@
     "dataEmptyDesc": "Import a file or add wealth in the app.",
     "budgetFromPlan": "The budget comes from the Plan",
     "budgetFromPlanHint": "Each spending line tied to a category is its limit in Cash flow.",
-    "budgetOpenPlan": "Edit in the Plan"
+    "budgetOpenPlan": "Edit in the Plan",
+    "loadError": "Could not read your data",
+    "loadErrorHint": "Nothing was deleted. Check your connection and try again.",
+    "backupError": "Could not read everything. No file was downloaded.",
+    "restoreTitle": "Restore backup",
+    "restoreMessage": "Backup from {when}: {worth} net worth rows, {moves} entries, {goals} goals, {plan}. This replaces what is in the app now. A copy of today's data is downloaded first.",
+    "restorePlanYes": "with the Plan",
+    "restorePlanNo": "without the Plan (it stays as it is)",
+    "restoreConfirm": "Replace everything",
+    "restoreDone": "Backup restored.",
+    "restoreError": "Could not restore. Your data stayed as it was."
   },
   "addAsset": {
     "title": "Add Asset",
@@ -345,15 +355,7 @@
     "updateHowTarget": "The numbers you type are saved for the selected month: {date} (always day 1).",
     "updateHowRef": "\"Before\" comes from the month before the one you picked (reference: {date}, before {target}). Comparison only — not the value being changed.",
     "updateHowRefNone": "There is no month before the selected one to compare.",
-    "updateHowAntes": "Choose below whether to append rows or replace the whole month.",
-    "updateMonthExists": "Data already exists for {date}. With \"Replace\", those rows are deleted and swapped for yours.",
-    "writeAppend": "Append",
-    "writeAppendDesc": "Adds new rows for this month. Keeps existing ones.",
-    "writeOverride": "Replace month",
-    "writeOverrideDesc": "Deletes everything in this month and saves only what you filled.",
     "beforeLabel": "Before ({date}): {amount}",
-    "savedAppend": "{count} row(s) appended to {date}.",
-    "savedOverride": "Month {date} replaced ({count} row(s)).",
     "pick": {
       "close": "Close the month",
       "closeDesc": "Net worth and statements",
@@ -382,7 +384,15 @@
     "exAsset": "E.g. Savings pot",
     "exDescription": "E.g. groceries, salary",
     "newValue": "New value",
-    "typeCategory": "Type the category"
+    "typeCategory": "Type the category",
+    "askOpenMonth": "{month} is not closed yet. This asset alone would make your net worth look like it fell.",
+    "askUseLast": "Use {month}, the last closed",
+    "askCloseMonth": "Fill in all of {month}",
+    "askSaveAnyway": "Save anyway",
+    "askExists": "{asset} is already in {month} with {before}. Saving changes it to {after}.",
+    "askBlank": "{n} blank assets will not be in {month}, and the total leaves them out: {list}",
+    "noCurve": "Saved. {n} bonds have no held-to-maturity value this month: close with screenshots to calculate it.",
+    "keptCurve": "Saved. The held-to-maturity value of {n} bonds stayed as it was."
   },
   "filters": {
     "thisWeek": "This Week",
@@ -575,7 +585,19 @@
       },
       "isCard": "Card bill (purchases are positive)",
       "owner": "Whose it is",
-      "ownerMe": "Mine"
+      "ownerMe": "Mine",
+      "bankPick": "Pick the bank",
+      "historyError": "Could not read your entries to compare. Try again.",
+      "repeatTitle": "Lines that look already typed by hand: {n}",
+      "repeatAll": "All are the same",
+      "repeatTyped": "By hand, same month and amount: {name}",
+      "repeat": {
+        "same": "Same one",
+        "two": "Two different"
+      },
+      "skipOther": "Skip {n} lines already saved from another file (same day, text and amount)",
+      "needBank": "Pick the bank of each file to save.",
+      "needAnswer": "Answer {n} possible repeats to save."
     },
     "bridge": {
       "title": "Cash flow and net worth",
@@ -658,7 +680,8 @@
     "save": {
       "saving": "Saving",
       "saved": "Saved",
-      "error": "Not saved. Try again."
+      "error": "Not saved. Try again.",
+      "kept": "The plan was not saved. Your change is kept on this device."
     },
     "dur": {
       "year": "{n} year",
@@ -1101,11 +1124,6 @@
     "colCategory": "Category",
     "colAsset": "Asset",
     "colValue": "Amount",
-    "modeTitle": "How to import",
-    "append": "Add to what is there",
-    "appendHint": "Keeps the history and adds these lines.",
-    "overwrite": "Replace the period",
-    "overwriteHint": "Deletes what is in the period and saves these lines.",
     "importing": "Importing...",
     "confirm": "Import"
   },
@@ -1120,5 +1138,16 @@
     "monthHint": "Each month at its own closing dollar",
     "todayShort": "$ today",
     "monthShort": "by month"
+  },
+  "write": {
+    "question": "How to save",
+    "merge": "Update",
+    "mergeHint": "Changes the values and adds what is missing. Deletes nothing.",
+    "replace": "Replace the month",
+    "replaceHint": "What is not here leaves this month. Other months stay the same.",
+    "change": "{b} ({bn} assets) becomes {a} ({an} assets)",
+    "newMonth": "new month: {a} ({an} assets)",
+    "moreMonths": "and {n} earlier months",
+    "leaving": "Leaving the month ({n}): {list}"
   }
 }

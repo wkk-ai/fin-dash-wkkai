@@ -1,17 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { FormattedNumberInput } from "@/components/FormattedNumberInput";
 import { CustomCombobox } from "@/components/CustomCombobox";
 import { AssetEntry, MovementEntry } from "@/types/database";
 import {
   fetchSettings as fetchSettingsData,
   fetchNetWorth,
-  appendNetWorth,
-  appendNetWorthBatch,
-  appendMovement,
-  replaceNetWorthForDate,
+  appendMovements,
+  applyNetWorth,
 } from "@/lib/supabase-data";
+import { latestMonth, monthRows, planNetWorthWrite, type WriteMode } from "@/lib/networth-write";
+import MonthImpact, { monthLabel } from "./new-entry/MonthImpact";
 import { loadEntryMemory, saveEntryMemory } from "@/lib/entry-memory";
 import { useTranslation } from "@/lib/i18n";
 import Portal from "./Portal";
@@ -23,7 +23,6 @@ import {
   buildAssetRelations,
   newRowId,
   snapshotBeforeDate,
-  assetsOnDate,
 } from "./new-entry/helpers";
 import MonthYearPicker from "./MonthYearPicker";
 import { firstOfMonthDbDate, normalizeDbDateToMonthStart, monthKeyFromDbDate } from "@/lib/utils";
@@ -42,6 +41,8 @@ type MovementMode = "single" | "batch" | "csv";
 
 type AssetDraft = {
   id: string;
+  /** Saved row of the chosen month this card stands for. */
+  rowId?: string;
   Classification: string;
   Institution: string;
   ProductType: string;
@@ -130,7 +131,7 @@ const labelClass =
   "text-[11px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 ml-1";
 
 export default function NewEntryModal({ onClose, startAt = "intent", initialCsv }: Props) {
-  const { t, formatCurrency } = useTranslation();
+  const { t, formatCurrency, locale } = useTranslation();
 
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
@@ -147,7 +148,10 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
   const [portfolioMode, setPortfolioMode] = useState<PortfolioMode>(
     startAt === "csv-portfolio" ? "csv" : "update"
   );
-  const [updateWriteMode, setUpdateWriteMode] = useState<"append" | "override">("append");
+  // The reader sends the whole month; anything typed or uploaded only touches the rows it names.
+  const [writeMode, setWriteMode] = useState<WriteMode>(initialCsv ? "replace" : "merge");
+  /** A question before saving something that looks like a mistake. */
+  const [ask, setAsk] = useState<{ text: string; actions: { label: string; run: () => void }[] } | null>(null);
   const [movementMode, setMovementMode] = useState<MovementMode>(
     startAt === "csv-movement" ? "csv" : "single"
   );
@@ -165,6 +169,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
   const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
   const [history, setHistory] = useState<AssetEntry[]>([]);
   const [dataReady, setDataReady] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // Single portfolio
   const [singleAsset, setSingleAsset] = useState({
@@ -226,7 +231,8 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, showAI]);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setLoadFailed(false);
     Promise.all([fetchSettingsData(), fetchNetWorth()])
       .then(([settings, netWorth]) => {
         const sortedClasses = (settings.classifications || []).sort((a, b) => a.localeCompare(b));
@@ -256,59 +262,37 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
         });
         setDataReady(true);
       })
-      .catch(() => {
-        setError(t("entry.errLoadLists"));
-        setDataReady(true);
-      });
+      .catch(() => setLoadFailed(true));
   }, []);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- first read of the lists
+  useEffect(load, [load]);
 
   // Rebuild "Antes" relative to the selected month (latest snapshot before it)
   useEffect(() => {
     if (!dataReady) return;
     const target = firstOfMonthDbDate(selectedYear, selectedMonth);
     const ref = snapshotBeforeDate(history, target);
-    const existing = assetsOnDate(history, target);
+    const existing = monthRows(history, monthKeyFromDbDate(target));
 
     setLastSnapshotLabel(ref?.dateStr ?? null);
 
-    const refMap = new Map<string, AssetEntry>();
-    (ref?.assets || []).forEach((a) => {
-      refMap.set(assetEntryKey(a), a);
+    // One card per saved row of the month (two rows with the same name stay two), then last month's assets that are not in it yet.
+    const prevLeft = new Map<string, AssetEntry[]>();
+    (ref?.assets || []).forEach((a) => prevLeft.set(assetEntryKey(a), [...(prevLeft.get(assetEntryKey(a)) || []), a]));
+    const card = (base: AssetEntry, cur?: AssetEntry, prev?: AssetEntry): AssetDraft => ({
+      id: newRowId(),
+      rowId: cur?.Id,
+      Classification: base.Classification,
+      Institution: base.Institution || base.Asset,
+      ProductType: base.ProductType || base.Asset,
+      Asset: base.Asset,
+      Value: cur ? cur.Value : 0,
+      prevValue: prev?.Value,
     });
-    const existingMap = new Map<string, AssetEntry>();
-    existing.forEach((a) => {
-      existingMap.set(assetEntryKey(a), a);
-    });
-
-    const keys = new Set([...refMap.keys(), ...existingMap.keys()]);
-    if (keys.size === 0) {
-      setAssetDrafts([
-        {
-          id: newRowId(),
-          Classification: "",
-          Institution: "",
-          ProductType: "",
-          Asset: "",
-          Value: 0,
-        },
-      ]);
-      return;
-    }
-
-    const drafts = Array.from(keys).map((key) => {
-      const cur = existingMap.get(key);
-      const prev = refMap.get(key);
-      const base = cur || prev!;
-      return {
-        id: newRowId(),
-        Classification: base.Classification,
-        Institution: base.Institution || base.Asset,
-        ProductType: base.ProductType || base.Asset,
-        Asset: base.Asset,
-        Value: cur ? cur.Value : 0,
-        prevValue: prev ? prev.Value : undefined,
-      };
-    });
+    const drafts = existing.map((cur) => card(cur, cur, prevLeft.get(assetEntryKey(cur))?.shift()));
+    prevLeft.forEach((rows) => rows.forEach((prev) => drafts.push(card(prev, undefined, prev))));
+    if (drafts.length === 0) drafts.push({ id: newRowId(), Classification: "", Institution: "", ProductType: "", Asset: "", Value: 0 });
     drafts.sort((a, b) => (b.prevValue || b.Value || 0) - (a.prevValue || a.Value || 0));
     setAssetDrafts(drafts);
   }, [dataReady, history, selectedYear, selectedMonth]);
@@ -386,10 +370,28 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
 
   const targetDateDb = firstOfMonthDbDate(selectedYear, selectedMonth);
   const targetMonthKey = monthKeyFromDbDate(targetDateDb);
-  const targetMonthHasData = useMemo(
-    () => history.some((h) => monthKeyFromDbDate(h.Date) === targetMonthKey),
-    [history, targetMonthKey]
+
+  /** The rows the current tab would save. */
+  const rowsToSave = useMemo<AssetEntry[]>(() => {
+    if (portfolioMode === "csv") return csvAssets.map((r) => ({ ...r, Date: normalizeDbDateToMonthStart(r.Date || targetDateDb) }));
+    if (portfolioMode === "single") {
+      return [{ Date: targetDateDb, Classification: singleAsset.Classification, Institution: singleAsset.Institution, ProductType: singleAsset.ProductType || singleAsset.Asset, Asset: singleAsset.Asset, Value: singleAsset.Value }];
+    }
+    return assetDrafts.filter((r) => r.Value !== 0).map((r) => ({
+      Id: r.rowId, Date: targetDateDb, Classification: r.Classification, Institution: r.Institution, ProductType: r.ProductType || r.Asset, Asset: r.Asset, Value: r.Value,
+    }));
+  }, [portfolioMode, csvAssets, singleAsset, assetDrafts, targetDateDb]);
+  const mode: WriteMode = portfolioMode === "single" ? "merge" : writeMode;
+  const impact = useMemo(
+    () => (portfolioMode === "single" ? [] : planNetWorthWrite(history, rowsToSave, mode).months),
+    [history, rowsToSave, mode, portfolioMode]
   );
+
+  // Any change in the form answers the question: ask again on the next save.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAsk(null);
+  }, [rowsToSave, mode]);
 
   const isPortfolio = intent === "patrimonio";
   const isIncome = movimentacaoType === "Income";
@@ -415,6 +417,11 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
     setError(null);
     setSuccessHint(null);
     setIntent(next);
+    setAsk(null);
+    // A new asset goes into the last closing by default: alone in an open month it would look like the whole net worth.
+    const last = next === "patrimonio" && mode === "single" ? latestMonth(history) : null;
+    setSelectedYear(last ? Number(last.slice(0, 4)) : now.getFullYear());
+    setSelectedMonth(last ? Number(last.slice(5)) - 1 : now.getMonth());
     if (next === "patrimonio") {
       setPortfolioMode((mode as PortfolioMode) || "update");
     } else {
@@ -429,11 +436,6 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
     setSingleMovement((prev) => ({ ...prev, Description: "", Value: 0 }));
     setCsvAssets([]);
     setCsvMovements([]);
-    if (portfolioMode === "update" || portfolioMode === "batch") {
-      setAssetDrafts((rows) =>
-        rows.map((r) => ({ ...r, Value: 0, id: newRowId() }))
-      );
-    }
     if (movementMode === "batch") {
       setMovementDrafts([{ id: newRowId(), Description: "", Category: categories[0] || "", Value: 0 }]);
     }
@@ -462,99 +464,57 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
     else saveEntryMemory({ categoryExpense: category });
   };
 
-  const handleSavePortfolio = async (andAnother: boolean) => {
+  const handleSavePortfolio = async (andAnother: boolean, sure = false) => {
     setLoading(true);
     setError(null);
     setSuccessHint(null);
+    setAsk(null);
     try {
-      const dateDb = firstOfMonthDbDate(selectedYear, selectedMonth);
+      const rows = rowsToSave;
+      if (portfolioMode === "csv" && rows.length === 0) return setError(t("entry.errCsv"));
+      if (portfolioMode === "update" && rows.length === 0) return setError(t("entry.errUpdateValues"));
+      if (portfolioMode === "batch" && rows.length === 0) return setError(t("entry.errBatchValues"));
+      if (portfolioMode !== "csv" && rows.some((r) => !r.Asset || !r.Institution || !r.Classification)) return setError(t("entry.errFillAssetFields"));
+      if (portfolioMode === "single" && !rows[0].Value) return setError(t("entry.errValue"));
 
-      if (portfolioMode === "single") {
-        if (!singleAsset.Asset || !singleAsset.Institution || !singleAsset.Classification) {
-          setError(t("entry.errFillAssetFields"));
-          return;
-        }
-        if (!singleAsset.Value || singleAsset.Value === 0) {
-          setError(t("entry.errValue"));
-          return;
-        }
-        const row: AssetEntry = {
-          Date: dateDb,
-          Classification: singleAsset.Classification,
-          Institution: singleAsset.Institution,
-          ProductType: singleAsset.ProductType || singleAsset.Asset,
-          Asset: singleAsset.Asset,
-          Value: singleAsset.Value,
-        };
-        await appendNetWorth(row);
-        rememberPortfolio(row);
-        window.dispatchEvent(new CustomEvent("asset-added-success"));
-        window.dispatchEvent(new CustomEvent("asset-added", { detail: row }));
-        if (andAnother) {
-          setSuccessHint(t("entry.savedMore"));
-          resetAfterSave(true);
-        } else {
-          resetAfterSave(false);
-        }
+      // Always compared with the database as it is now, not with what was read when the window opened.
+      const fresh = await fetchNetWorth();
+      const saved = monthRows(fresh, targetMonthKey);
+      const plan = planNetWorthWrite(fresh, rows, mode);
+      const month = monthLabel(targetMonthKey, locale);
+
+      if (portfolioMode === "single" && saved.length === 0 && fresh.length > 0) {
+        const last = latestMonth(fresh)!;
+        setAsk({
+          text: t("entry.askOpenMonth", { month }),
+          actions: [
+            { label: t("entry.askUseLast", { month: monthLabel(last, locale) }), run: () => { setSelectedYear(Number(last.slice(0, 4))); setSelectedMonth(Number(last.slice(5)) - 1); } },
+            { label: t("entry.askCloseMonth", { month }), run: () => setPortfolioMode("update") },
+          ],
+        });
         return;
       }
-
-      if (portfolioMode === "csv") {
-        if (csvAssets.length === 0) {
-          setError(t("entry.errCsv"));
-          return;
-        }
-        const rows = csvAssets.map((r) => ({
-          ...r,
-          Date: normalizeDbDateToMonthStart(r.Date || dateDb),
-        }));
-        await appendNetWorthBatch(rows);
-        window.dispatchEvent(new CustomEvent("asset-added-success"));
-        window.dispatchEvent(new CustomEvent("asset-added", { detail: rows[0] }));
-        resetAfterSave(false);
-        return;
+      if (!sure) {
+        const again = { label: t("entry.askSaveAnyway"), run: () => void handleSavePortfolio(andAnother, true) };
+        const was = portfolioMode === "single" && plan.upsert[0]?.Id ? saved.find((r) => r.Id === plan.upsert[0].Id) : undefined;
+        if (was) return setAsk({ text: t("entry.askExists", { asset: was.Asset, month, before: formatCurrency(was.Value), after: formatCurrency(rows[0].Value) }), actions: [again] });
+        const blank = portfolioMode !== "csv" && portfolioMode !== "single" && saved.length === 0 ? assetDrafts.filter((r) => r.Value === 0 && r.prevValue) : [];
+        if (blank.length) return setAsk({ text: t("entry.askBlank", { n: blank.length, month, list: blank.slice(0, 8).map((r) => r.Asset).join(", ") + (blank.length > 8 ? "…" : "") }), actions: [again] });
       }
 
-      // update or batch
-      const rows: AssetEntry[] = assetDrafts
-        .filter((r) => r.Value > 0 && r.Asset && r.Institution && r.Classification)
-        .map((r) => ({
-          Date: dateDb,
-          Classification: r.Classification,
-          Institution: r.Institution,
-          ProductType: r.ProductType || r.Asset,
-          Asset: r.Asset,
-          Value: r.Value,
-        }));
-
-      if (rows.length === 0) {
-        setError(
-          portfolioMode === "update"
-            ? t("entry.errUpdateValues")
-            : t("entry.errBatchValues")
-        );
-        return;
-      }
-
-      if (portfolioMode === "update" && updateWriteMode === "override") {
-        await replaceNetWorthForDate(dateDb, rows);
-      } else {
-        await appendNetWorthBatch(rows);
-      }
-      rememberPortfolio(rows[0]);
-      window.dispatchEvent(new CustomEvent("asset-added-success"));
-      window.dispatchEvent(new CustomEvent("asset-added", { detail: rows[0] }));
+      await applyNetWorth({ upsert: plan.upsert, remove: plan.remove.map((r) => r.Id!) });
+      if (portfolioMode !== "csv") rememberPortfolio(rows[0]);
+      const note = plan.noCurve.length ? t("entry.noCurve", { n: plan.noCurve.length }) : plan.keptCurve.length ? t("entry.keptCurve", { n: plan.keptCurve.length }) : "";
+      if (note) window.dispatchEvent(new CustomEvent("show-success-toast", { detail: { message: note } }));
+      else window.dispatchEvent(new CustomEvent("asset-added-success"));
+      window.dispatchEvent(new CustomEvent("asset-added"));
       if (andAnother) {
-        setSuccessHint(
-          updateWriteMode === "override" && portfolioMode === "update"
-            ? t("entry.savedOverride", { date: dateDb, count: rows.length })
-            : t("entry.savedAppend", { date: dateDb, count: rows.length })
-        );
-        resetAfterSave(true);
-      } else {
-        resetAfterSave(false);
+        setHistory(await fetchNetWorth());
+        setSuccessHint(t("entry.savedMore"));
       }
-    } catch {
+      resetAfterSave(andAnother);
+    } catch (e) {
+      console.error(e);
       setError(t("entry.errSave"));
     } finally {
       setLoading(false);
@@ -573,12 +533,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
           setError(t("entry.errCsv"));
           return;
         }
-        for (const item of csvMovements) {
-          await appendMovement({
-            ...item,
-            Date: normalizeDbDateToMonthStart(item.Date || dateDb),
-          });
-        }
+        await appendMovements(csvMovements.map((item) => ({ ...item, Date: normalizeDbDateToMonthStart(item.Date || dateDb) })));
         window.dispatchEvent(new CustomEvent("movement-added-success"));
         window.dispatchEvent(new CustomEvent("movement-added"));
         resetAfterSave(false);
@@ -624,9 +579,7 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
         return;
       }
 
-      for (const item of items) {
-        await appendMovement(item);
-      }
+      await appendMovements(items);
       rememberCategory(items[0].Category);
       window.dispatchEvent(new CustomEvent("movement-added-success"));
       window.dispatchEvent(new CustomEvent("movement-added"));
@@ -741,7 +694,13 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
           </div>
 
           <div className="overflow-y-auto flex-1 p-5 space-y-5">
-            {!dataReady && (
+            {loadFailed && (
+              <div className="flex flex-col items-center gap-3 py-8 text-center">
+                <p className="text-sm font-semibold text-foreground">{t("entry.errLoadLists")}</p>
+                <button type="button" onClick={load} className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary/90">{t("closing.retry")}</button>
+              </div>
+            )}
+            {!dataReady && !loadFailed && (
               <div className="flex justify-center py-10">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
               </div>
@@ -830,41 +789,11 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
                             })
                           : t("entry.updateHowRefNone")}
                       </li>
-                      <li>{t("entry.updateHowAntes")}</li>
                     </ul>
-                    {targetMonthHasData && (
-                      <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                        {t("entry.updateMonthExists", { date: targetDateDb })}
-                      </p>
-                    )}
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => setUpdateWriteMode("append")}
-                        className={`rounded-xl border-2 px-3 py-2.5 text-left transition-all ${
-                          updateWriteMode === "append"
-                            ? "border-primary bg-white dark:bg-slate-800 shadow-sm"
-                            : "border-transparent bg-slate-50 dark:bg-[#0f172a]"
-                        }`}
-                      >
-                        <p className="text-xs font-bold text-foreground">{t("entry.writeAppend")}</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">{t("entry.writeAppendDesc")}</p>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setUpdateWriteMode("override")}
-                        className={`rounded-xl border-2 px-3 py-2.5 text-left transition-all ${
-                          updateWriteMode === "override"
-                            ? "border-amber-500 bg-white dark:bg-slate-800 shadow-sm"
-                            : "border-transparent bg-slate-50 dark:bg-[#0f172a]"
-                        }`}
-                      >
-                        <p className="text-xs font-bold text-foreground">{t("entry.writeOverride")}</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">{t("entry.writeOverrideDesc")}</p>
-                      </button>
-                    </div>
                   </div>
                 )}
+
+                {impact.length > 0 && <MonthImpact months={impact} mode={mode} onModeChange={setWriteMode} />}
 
                 {portfolioMode === "update" && lastSnapshotLabel && (
                   <p className="text-[11px] text-slate-500 -mt-1">
@@ -1411,6 +1340,18 @@ export default function NewEntryModal({ onClose, startAt = "intent", initialCsv 
               </>
             )}
 
+            {ask && (
+              <div role="alert" className="rounded-xl bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-800 dark:text-amber-300">
+                <p>{ask.text}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {ask.actions.map((a) => (
+                    <button key={a.label} type="button" onClick={a.run} className="rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-slate-900 hover:bg-amber-400 cursor-pointer">
+                      {a.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {error && (
               <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-600 dark:text-red-400 flex items-start gap-2">
                 <span className="material-symbols-outlined text-[18px] mt-0.5">error</span>

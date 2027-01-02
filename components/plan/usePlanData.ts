@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AssetEntry } from "@/types/database";
 import { Flow, addMonths, monthOf, summarize } from "@/lib/cashflow";
 import { fetchMovements, fetchNetWorth, movementToFlow } from "@/lib/supabase-data";
-import { fetchPlan, savePlan } from "@/lib/plan-data";
+import { useAuth } from "@/components/AuthProvider";
+import { fetchPlan, keepUnsaved, readUnsaved, savePlan } from "@/lib/plan-data";
+import { mergeEdits } from "@/lib/plan-merge";
 import { DEFAULT_PLAN, PlanState, Start } from "@/lib/plan";
 import { Snapshot, liquidOn, monthlySnapshots } from "@/lib/networth";
 import { applyValuation, useValuation } from "@/lib/valuation-context";
@@ -46,6 +48,8 @@ export interface PlanData {
     plan: PlanState;
     update: (patch: Partial<PlanState>) => void;
     saveState: SaveState;
+    /** Try again now to save what is pending. */
+    retrySave: () => void;
     snapshots: Snapshot[];
     /** Latest closing: where the projection starts. */
     start: Start | null;
@@ -62,6 +66,7 @@ export interface PlanData {
 
 export function usePlanData(): PlanData {
     const { mode } = useValuation();
+    const uid = useAuth().user?.id ?? "";
     const [plan, setPlan] = useState<PlanState>(DEFAULT_PLAN);
     const [raw, setRaw] = useState<AssetEntry[]>([]);
     const [flows, setFlows] = useState<Flow[]>([]);
@@ -71,7 +76,41 @@ export function usePlanData(): PlanData {
     const [saveState, setSaveState] = useState<SaveState>("idle");
     const loaded = useRef(false);
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const pending = useRef<PlanState | null>(null);
+    /** Last plan read from (or written to) the database, its version, and the plan on this screen. */
+    const base = useRef<PlanState>(DEFAULT_PLAN);
+    const stamp = useRef<string | null>(null);
+    const mine = useRef<PlanState>(DEFAULT_PLAN);
+    const dirty = useRef(false);
+    const saving = useRef(false);
+
+    const show = useCallback((next: PlanState) => { mine.current = next; setPlan(next); }, []);
+
+    /** Saves what is pending. What is typed while it runs goes in the next round; a failure keeps everything for the next try. */
+    const flush = useCallback(async () => {
+        if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+        if (!dirty.current || saving.current) return;
+        saving.current = true;
+        setSaveState("saving");
+        try {
+            while (dirty.current) {
+                const sent = mine.current;
+                const stored = await savePlan(base.current, sent);
+                // Anything typed meanwhile stays on top of the stored plan.
+                dirty.current = mine.current !== sent;
+                const next = dirty.current ? mergeEdits(sent, mine.current, stored.plan) : stored.plan;
+                base.current = stored.plan;
+                stamp.current = stored.stamp;
+                show(next);
+                keepUnsaved(uid, dirty.current ? { base: base.current, mine: next } : null);
+            }
+            setSaveState("saved");
+        } catch (e) {
+            console.error("Error saving plan:", e);
+            setSaveState("error");
+        } finally {
+            saving.current = false;
+        }
+    }, [show, uid]);
 
     useEffect(() => {
         let alive = true;
@@ -83,18 +122,44 @@ export function usePlanData(): PlanData {
                 setOldBudgets((mov.budgets || []).map((b) => ({ category: b.Category, budget: Number(b.Budget) || 0 })));
             });
         Promise.all([fetchPlan(), readData()])
-            .then(([p]) => { if (!alive) return; setPlan(p.plan); loaded.current = true; })
+            .then(([p]) => {
+                if (!alive) return;
+                base.current = p.plan;
+                stamp.current = p.stamp;
+                // A change that never reached the database on a previous visit goes back on top, and is sent now.
+                const kept = readUnsaved(uid);
+                if (kept) { dirty.current = true; show(mergeEdits(kept.base, kept.mine, p.plan)); } else show(p.plan);
+                loaded.current = true;
+                if (kept) void flush();
+            })
             .catch((e) => { console.error("Error loading plan:", e); if (alive) setFailed(true); })
             .finally(() => { if (alive) setLoading(false); });
         const refresh = () => void readData();
+        // Back on this tab: take in what another device saved, and try again what this one could not.
+        const comeBack = () => {
+            if (document.visibilityState !== "visible" || !loaded.current) return;
+            if (dirty.current) return void flush();
+            fetchPlan().then((p) => {
+                if (!alive || dirty.current || saving.current || p.stamp === stamp.current) return;
+                base.current = p.plan;
+                stamp.current = p.stamp;
+                show(p.plan);
+            }).catch(() => undefined);
+        };
+        window.addEventListener("focus", comeBack);
+        window.addEventListener("online", comeBack);
+        document.addEventListener("visibilitychange", comeBack);
         window.addEventListener("asset-added", refresh);
         window.addEventListener("movement-added", refresh);
         return () => {
             alive = false;
+            window.removeEventListener("focus", comeBack);
+            window.removeEventListener("online", comeBack);
+            document.removeEventListener("visibilitychange", comeBack);
             window.removeEventListener("asset-added", refresh);
             window.removeEventListener("movement-added", refresh);
         };
-    }, []);
+    }, [flush, show, uid]);
 
     const netWorth = useMemo(() => applyValuation(raw, mode), [raw, mode]);
     const snapshots = useMemo(() => monthlySnapshots(netWorth), [netWorth]);
@@ -107,28 +172,18 @@ export function usePlanData(): PlanData {
     const liquid = useMemo(() => (latest ? liquidOn(netWorth, latest.month) : null), [netWorth, latest]);
     const real = useMemo(() => realFlow(flows), [flows]);
 
-    const flush = useCallback(() => {
-        const next = pending.current;
-        if (!next) return;
-        pending.current = null;
-        setSaveState("saving");
-        savePlan(next).then(() => setSaveState("saved")).catch((e) => { console.error("Error saving plan:", e); setSaveState("error"); });
-    }, []);
-
     // Never write before the stored plan was read: an empty default must not replace it.
     const latestMonth = latest?.month ?? null;
     const update = useCallback((patch: Partial<PlanState>) => {
         if (!loaded.current) return;
-        setPlan((prev) => {
-            const next = { ...prev, ...patch, baselineMonth: prev.baselineMonth ?? latestMonth };
-            pending.current = next;
-            return next;
-        });
+        show({ ...mine.current, ...patch, baselineMonth: mine.current.baselineMonth ?? latestMonth });
+        dirty.current = true;
+        keepUnsaved(uid, { base: base.current, mine: mine.current });
         if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(flush, 900);
-    }, [flush, latestMonth]);
+        timer.current = setTimeout(() => void flush(), 900);
+    }, [flush, latestMonth, show, uid]);
 
-    useEffect(() => () => { if (timer.current) clearTimeout(timer.current); flush(); }, [flush]);
+    useEffect(() => () => void flush(), [flush]);
 
-    return { loading, failed, plan, update, saveState, snapshots, start, baseline, liquid, real, netWorth, flows, oldBudgets };
+    return { loading, failed, plan, update, saveState, retrySave: flush, snapshots, start, baseline, liquid, real, netWorth, flows, oldBudgets };
 }

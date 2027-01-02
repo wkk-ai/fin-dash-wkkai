@@ -123,7 +123,8 @@ function mapAssetRow(row: Record<string, unknown>): AssetEntry | null {
     Date: date,
     Classification: mapped.Classification || "",
     Institution: mapped.Institution || asset,
-    ProductType: mapped.ProductType || asset,
+    // Left empty when the file does not say it: saving takes the type this asset already has.
+    ProductType: mapped.ProductType || "",
     Asset: asset,
     Value: value,
     ValueCurve: mapped.ValueCurve ?? null,
@@ -152,6 +153,8 @@ function mapMovementRow(row: Record<string, unknown>, defaultType: "Income" | "E
   const t = typeRaw.toLowerCase();
   if (["income", "receita", "in", "+"].includes(t)) type = "Income";
   if (["expense", "despesa", "out", "-"].includes(t)) type = "Expense";
+  // No type column: a minus sign is money out.
+  if (!typeRaw && value < 0) type = "Expense";
 
   let date = mapped.Date || "";
   if (date && /^\d{4}-\d{2}-\d{2}/.test(date)) {
@@ -320,11 +323,4 @@ export function snapshotBeforeDate(
     .filter((d) => d.Date === dateStr)
     .sort((a, b) => b.Value - a.Value);
   return { dateStr, assets };
-}
-
-/** Assets for an exact snapshot date string. */
-export function assetsOnDate(data: AssetEntry[], dateStr: string): AssetEntry[] {
-  return data
-    .filter((d) => d.Date === dateStr)
-    .sort((a, b) => b.Value - a.Value);
 }

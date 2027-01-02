@@ -1,7 +1,7 @@
 "use client";
 
 import { useDollarToday } from "@/lib/currency-context";
-import { ReactNode, useState } from "react";
+import { ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n";
 import { cn, parseFormattedNumber, type Locale } from "@/lib/utils";
 import { PlanRow, rowSrc } from "@/lib/plan";
@@ -84,20 +84,30 @@ export function NumInput({ value, onChange, ariaLabel, className, warn }: { valu
     const { locale } = useTranslation();
     const [text, setText] = useState<string | null>(null);
     const shown = text ?? (value ? value.toLocaleString(locale, { maximumFractionDigits: 2 }) : "");
+    const input = useRef<HTMLInputElement>(null);
+    const typed = useRef(false);
+    const editing = text !== null;
+    // Select the old number so typing replaces it instead of gluing digits to it: at once, and again after a click placed the cursor.
+    useLayoutEffect(() => {
+        if (!editing) return;
+        input.current?.select();
+        const frame = requestAnimationFrame(() => { if (!typed.current) input.current?.select(); });
+        return () => cancelAnimationFrame(frame);
+    }, [editing]);
     return (
         <input
+            ref={input}
             type="text"
             inputMode="decimal"
             aria-label={ariaLabel}
             placeholder="0"
             value={shown}
-            onFocus={(e) => {
+            onFocus={() => {
+                typed.current = false;
                 setText(value ? value.toLocaleString(locale, { maximumFractionDigits: 2, useGrouping: false }) : "");
-                // Select the old number so typing replaces it instead of gluing digits to it.
-                const el = e.currentTarget;
-                requestAnimationFrame(() => el.select());
             }}
             onChange={(e) => {
+                typed.current = true;
                 setText(e.target.value);
                 const n = parseFormattedNumber(e.target.value, locale as Locale);
                 onChange(Number.isFinite(n) ? Math.max(0, n) : 0);

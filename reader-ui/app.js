@@ -433,7 +433,7 @@ function renderFoot(d, blocks) {
   const m = d.month_label.split(" ")[0];
   if (d.saved) $("#footmsg").innerHTML = `<b style="color:var(--ok)">${cap(m)} enviado.</b> Confira e salve na janela do FinTrack. O próximo mês será comparado com este.`;
   else if (blocks.length) $("#footmsg").textContent = `Resolva ${blocks.length === 1 ? "o item pendente" : `os ${blocks.length} itens pendentes`} antes de lançar.`;
-  else $("#footmsg").textContent = `${d.n_rows} linhas prontas para o seu patrimônio.` + (d.month_exists ? ` ${cap(m)} já existe no FinTrack: lançar de novo substitui.` : "");
+  else $("#footmsg").textContent = `${d.n_rows} linhas prontas para o seu patrimônio.` + (d.month_exists ? ` ${cap(m)} já existe no FinTrack: lançar de novo troca os valores; você confere antes de salvar.` : "");
   $("#footbtns").innerHTML = `<button class="btn ${blocks.length ? "" : "primary"}" id="send"><span class="ms">check</span>${blocks.length ? "Lançar mesmo assim" : `Lançar ${m} no patrimônio`}</button>`;
   $("#send").onclick = async () => {
     if (blocks.length && !confirm(`Ainda há ${blocks.length} ${blocks.length === 1 ? "item" : "itens"} sem conferir. Lançar mesmo assim?`)) return;
@@ -471,6 +471,7 @@ window.ReaderApp = {
       if (!W || uid !== (o.uid || "anon")) { uid = o.uid || "anon"; booting = booting || boot(); await booting; booting = null; }
       S.data = call("start", JSON.stringify(o.history || []), JSON.stringify(o.settings || {}));
       S.settingsSent = JSON.stringify(S.data.settings || {});
+      if (S.data.status === "empty") await store.clear().catch(() => {});
       persist(); render();
     } catch (e) {
       console.error(e);

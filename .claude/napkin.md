@@ -68,6 +68,17 @@
 5. **[2026-12-24] The Plan page (/plan) keeps every personal number in Supabase table `plan_settings` (one row per user).**
    Do instead: never put plan numbers, names or spending lines in code, tests or commit text; defaults in `lib/plan.ts` stay generic zeros.
 
+6. **[2027-01-02] Screens saved from an old copy of the data and erased or doubled months** (rename, Settings save, import, closing by hand, reader resend).
+   Do instead: net worth is written only through `saveNetWorthRows` / `applyNetWorth` (`lib/supabase-data.ts`): it reads the database again, pairs rows by id and name (`lib/networth-write.ts`), and writes in one transaction (`apply_net_worth`). Never insert or delete `net_worth` rows from a screen. Show the month before and after (`MonthImpact`) before replacing anything.
+7. **[2027-01-02] A failed read looked like an empty account, and saving from it wiped data.**
+   Do instead: a read error is an error screen with "try again"; never `catch(() => [])` on a screen that writes.
+8. **[2027-01-02] The plan was saved whole, so two devices erased each other.**
+   Do instead: `savePlan(base, mine)` merges only what changed (`lib/plan-merge.ts`) and keeps it in the browser until the save works.
+9. **[2027-01-02] Money typed in a field changed by just passing through it, or lost the last digits.**
+   Do instead: number fields show `editableNumber`, call `onChange` only after typing, and read the text from the field on blur, not from React state.
+10. **[2027-01-02] A migration file in the repo does not mean the table exists** (`reader_settings` was never applied; a check refused product-type tags).
+   Do instead: compare `supabase/migrations` with the live database before relying on a table. Run `tests/data-safety.test.ts` after touching anything that saves.
+
 ## User directives
 
 1. **[2026-12-24] On-screen text must be short.** Do instead: one short line per subtitle or hint; cut explanations.

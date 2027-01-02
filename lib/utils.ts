@@ -159,15 +159,24 @@ export function formatNumber(value: number, locale: Locale): string {
     return new Intl.NumberFormat(locale === "pt-BR" || locale === "es-ES" ? "pt-BR" : "en-US", opts).format(value);
 }
 
+/**
+ * Reads a typed amount. The language decides what "." and "," mean, except when the number can only be read
+ * one way: a single separator followed by one or two digits is the decimal mark ("81048.53" typed in Portuguese).
+ */
 export function parseFormattedNumber(str: string, locale: Locale): number {
     const s = str.trim().replace(/\s/g, "");
     if (!s) return NaN;
-    if (locale === "pt-BR" || locale === "es-ES") {
-        const cleaned = s.replace(/\./g, "").replace(",", ".");
-        return parseFloat(cleaned) || NaN;
-    }
-    const cleaned = s.replace(/,/g, "");
+    const decimal = locale === "pt-BR" || locale === "es-ES" ? "," : ".";
+    const other = decimal === "," ? "." : ",";
+    const loose = !s.includes(decimal) && s.split(other).length === 2 && /[.,]\d{1,2}$/.test(s);
+    const cleaned = loose ? s.replace(other, ".") : s.split(other).join("").replace(decimal, ".");
     return parseFloat(cleaned) || NaN;
+}
+
+/** The number as it is typed: the language's decimal mark and no thousands separators. */
+export function editableNumber(value: number, locale: Locale): string {
+    if (!value || Number.isNaN(value)) return "";
+    return locale === "pt-BR" || locale === "es-ES" ? String(value).replace(".", ",") : String(value);
 }
 
 /** Human label for a DB snapshot date ("01/Oct/26") in the reader's language, e.g. "01 out. 2026". */

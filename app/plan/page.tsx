@@ -62,6 +62,14 @@ export default function PlanPage() {
                 </p>
             </div>
 
+            {save === "error" && (
+                <div role="alert" className="fixed bottom-24 md:bottom-6 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 items-center gap-3 rounded-xl bg-red-600 px-4 py-3 text-white shadow-lg">
+                    <span className="material-symbols-outlined text-[20px] shrink-0">cloud_off</span>
+                    <p className="min-w-0 flex-1 text-sm font-semibold">{t("plan.save.kept")}</p>
+                    <button type="button" onClick={data.retrySave} className="shrink-0 rounded-lg bg-white px-3 py-2 text-sm font-bold text-red-700 hover:bg-red-50 cursor-pointer">{t("closing.retry")}</button>
+                </div>
+            )}
+
             <PlanTabs active={tab} onChange={go} />
 
             {tab === "overview" && <><Overview data={data} go={go} /><TrackCard h={data} /><SafetyRow h={data} /></>}
