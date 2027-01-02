@@ -1,5 +1,7 @@
 // Saving never loses or doubles data. All numbers and names are made up.
 // node --experimental-strip-types --import ./tests/resolve.mjs tests/data-safety.test.ts
+import { fxEffect, priceRows, withOwnAmount } from "../lib/holding-currency.ts";
+import { parsePortfolioCsv } from "../components/new-entry/helpers.ts";
 import assert from "node:assert/strict";
 import type { AssetEntry } from "../types/database";
 import { latestMonth, planNetWorthWrite } from "../lib/networth-write";
@@ -90,4 +92,34 @@ assert.equal(parseBackup([{ a: 1 }]), null);
 assert.equal(parseBackup({ version: 2, tables: {} }), null);
 assert.deepEqual(Object.keys(parseBackup({ version: 2, exportedAt: "x", tables: { net_worth: [{ a: 1 }], budgets: [], other: [1] } })!.tables), ["net_worth", "budgets"]);
 assert.equal(parseBackup({ netWorth: [{ Date: "01/Nov/26", Asset: "A", Value: 1 }] })!.tables.net_worth![0].product_type, "A");
+// ─── Holdings in other currencies ──────────────────────────────────
+{
+    const rates = { GBP: { monthly: { "2030-10": 7, "2030-11": 7.5 }, latest: 8 }, USD: null };
+    const gilt: AssetEntry = { Id: "g", Date: "01/Oct/30", Classification: "RF", Institution: "Bank UK", ProductType: "Cash", Asset: "Pot", Value: 7000, Currency: "GBP", Country: "GB", ValueLocal: 1000 };
+    const cdb: AssetEntry = { Id: "c", Date: "01/Oct/30", Classification: "RF", Institution: "Bank BR", ProductType: "CDB", Asset: "CDB", Value: 5000, Currency: "BRL", Country: "BR", ValueLocal: null };
+    // 1,000 typed in pounds never enters the total as 1,000 reais.
+    const priced = priceRows([{ ...gilt, Id: undefined, Date: "01/Nov/30", Value: 1100, ValueLocal: undefined }], rates);
+    assert.deepEqual([priced.rows[0].Value, priced.rows[0].ValueLocal, priced.missing.length], [8250, 1100, 0]);
+    assert.equal(priceRows([{ ...gilt, Date: "01/Dec/30", ValueLocal: undefined, Value: 1 }], rates).rows[0].Value, 8, "a month still open uses the latest rate");
+    // No rate: refused, never guessed.
+    assert.deepEqual(priceRows([{ ...gilt, Currency: "USD", ValueLocal: undefined }], rates).missing, ["USD"]);
+    // Saving keeps currency and country; a file that does not say them gives reais, and the pounds follow.
+    const plan = planNetWorthWrite([gilt, cdb], [{ Date: "01/Oct/30", Classification: "", Institution: "Bank UK", ProductType: "", Asset: "Pot", Value: 7700 }], "merge");
+    assert.deepEqual([plan.upsert[0].Currency, plan.upsert[0].Country, plan.upsert[0].ValueLocal, plan.upsert[0].Value], ["GBP", "GB", 1100, 7700]);
+    assert.equal(planNetWorthWrite([gilt, cdb], [gilt, cdb], "merge").upsert.length, 0, "nothing changed, nothing written");
+    // An asset that was in reais can be moved to pounds.
+    const moved = planNetWorthWrite([cdb], [{ ...cdb, Id: undefined, Currency: "GBP", Country: "GB", ValueLocal: 700, Value: 4900 }], "merge").upsert[0];
+    assert.deepEqual([moved.Id, moved.Currency, moved.ValueLocal], ["c", "GBP", 700]);
+    assert.deepEqual([withOwnAmount(gilt, 2000).Value, withOwnAmount(cdb, 10).Value], [14000, 10]);
+    // Exchange: only what was already held, at the change of its price. New pounds are not exchange.
+    const nov = [{ ...gilt, Date: "01/Nov/30", ValueLocal: 1500, Value: 11250 }, { ...cdb, Date: "01/Nov/30", Value: 6000 }];
+    assert.equal(fxEffect([gilt, cdb], nov), 500);
+    assert.equal(fxEffect([cdb], nov), 0);
+    assert.equal(fxEffect([gilt], [cdb]), 0);
+    // The CSV can carry the currency; files without the column stay as they were.
+    const csv = parsePortfolioCsv("Date,Institution,Asset,Value,Moeda,País\n2030-11-01,Bank UK,Pot,1000,GBP,Reino Unido\n2030-11-01,Bank BR,CDB,5,,");
+    assert.ok(csv.ok);
+    assert.deepEqual(csv.rows.map((r) => [r.Currency, r.Country, r.ValueLocal]), [["GBP", "GB", null], [undefined, undefined, undefined]]);
+}
+
 console.log("data-safety: ok");

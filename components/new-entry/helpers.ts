@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import { AssetEntry, MovementEntry } from "@/types/database";
+import type { AssetEntry, CountryCode, HoldingCurrency, MovementEntry } from "@/types/database";
 import { formatCustomDate, parseCustomDate, normalizeDbDateToMonthStart, pickMonthlySnapshotDates } from "@/lib/utils";
 
 export function todayInputDate(): string {
@@ -63,6 +63,14 @@ const ASSET_HEADER_MAP: Record<string, keyof AssetEntry> = {
   value_curve: "ValueCurve",
   valornacurva: "ValueCurve",
   curva: "ValueCurve",
+  currency: "Currency",
+  moeda: "Currency",
+  country: "Country",
+  pais: "Country",
+  país: "Country",
+  valuelocal: "ValueLocal",
+  value_local: "ValueLocal",
+  valornamoeda: "ValueLocal",
 };
 
 const MOVEMENT_HEADER_MAP: Record<string, keyof MovementEntry | "Type"> = {
@@ -83,6 +91,19 @@ export type CsvParseResult<T> =
   | { ok: true; rows: T[] }
   | { ok: false; error: string };
 
+const COIN_NAMES: Record<string, HoldingCurrency> = { BRL: "BRL", "R$": "BRL", USD: "USD", US$: "USD", GBP: "GBP", "£": "GBP" };
+const COUNTRY_NAMES: Record<string, CountryCode> = { BR: "BR", BRASIL: "BR", BRAZIL: "BR", US: "US", EUA: "US", USA: "US", GB: "GB", UK: "GB", "REINO UNIDO": "GB", "UNITED KINGDOM": "GB" };
+
+/** Currency columns, only when the file has them. Without "ValueLocal", Value is in the currency named. */
+function moneyColumns(m: Partial<AssetEntry>): Partial<AssetEntry> {
+  const coin = COIN_NAMES[String(m.Currency ?? "").toUpperCase()];
+  const country = COUNTRY_NAMES[String(m.Country ?? "").toUpperCase()];
+  return {
+    ...(coin ? { Currency: coin, ValueLocal: coin === "BRL" ? null : m.ValueLocal ?? null } : {}),
+    ...(country ? { Country: country } : {}),
+  };
+}
+
 function mapAssetRow(row: Record<string, unknown>): AssetEntry | null {
   const mapped: Partial<AssetEntry> = {};
   for (const [key, val] of Object.entries(row)) {
@@ -90,10 +111,10 @@ function mapAssetRow(row: Record<string, unknown>): AssetEntry | null {
     if (!field) continue;
     if (field === "Value") {
       mapped.Value = parseMoneyCell(val);
-    } else if (field === "ValueCurve") {
+    } else if (field === "ValueCurve" || field === "ValueLocal") {
       const raw = String(val ?? "").trim();
       const n = raw ? parseMoneyCell(val) : NaN;
-      mapped.ValueCurve = raw && !Number.isNaN(n) ? n : null;
+      mapped[field] = raw && !Number.isNaN(n) ? n : null;
     } else {
       (mapped as Record<string, string>)[field] = String(val ?? "").trim();
     }
@@ -128,6 +149,7 @@ function mapAssetRow(row: Record<string, unknown>): AssetEntry | null {
     Asset: asset,
     Value: value,
     ValueCurve: mapped.ValueCurve ?? null,
+    ...moneyColumns(mapped),
   };
 }
 

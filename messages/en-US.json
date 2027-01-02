@@ -74,7 +74,11 @@
     "byClass": "By asset class",
     "tabHoldings": "Holdings",
     "tabEvolution": "Evolution",
-    "tabAllocation": "Allocation"
+    "tabAllocation": "Allocation",
+    "country": "Country",
+    "allCountries": "All",
+    "countryChartOnly": "The return below covers the whole portfolio.",
+    "countryWhole": "The target uses the whole portfolio."
   },
   "settings": {
     "title": "Settings",
@@ -370,7 +374,7 @@
       "closeHint": "The app reads the bank screenshots and checks the totals.",
       "dropWorth": "Net worth CSV or JSON",
       "dropMoves": "Transactions CSV or JSON",
-      "colsWorth": "Columns: Date, Classification, Institution, ProductType, Asset, Value",
+      "colsWorth": "Columns: Date, Classification, Institution, ProductType, Asset, Value. Optional: Currency (BRL, GBP, USD) and Country (BR, GB, US). Value is in the asset's own currency",
       "colsMoves": "Columns: Date, Description, Category, Type, Value"
     },
     "fromReader": "{n} lines from the screenshot reader. Check and import.",
@@ -392,7 +396,10 @@
     "askExists": "{asset} is already in {month} with {before}. Saving changes it to {after}.",
     "askBlank": "{n} blank assets will not be in {month}, and the total leaves them out: {list}",
     "noCurve": "Saved. {n} bonds have no held-to-maturity value this month: close with screenshots to calculate it.",
-    "keptCurve": "Saved. The held-to-maturity value of {n} bonds stayed as it was."
+    "keptCurve": "Saved. The held-to-maturity value of {n} bonds stayed as it was.",
+    "worth": "Worth {v}. {c} at {rate}",
+    "errRate": "No central bank rate for {c}. Try again later.",
+    "fValueIn": "Amount ({s})"
   },
   "filters": {
     "thisWeek": "This Week",
@@ -991,7 +998,9 @@
       "earned": "Return",
       "real": "Actual",
       "plan": "Plan",
-      "dragHint": "Drag to measure the change"
+      "dragHint": "Drag to measure the change",
+      "fx": "Exchange",
+      "fxHint": "How much changed only because of exchange rates"
     },
     "plan": {
       "title": "Plan",
@@ -1168,5 +1177,31 @@
     "late": "Late",
     "failed": "No answer",
     "empty": "No data"
+  },
+  "country": {
+    "BR": "Brazil",
+    "GB": "United Kingdom",
+    "US": "US"
+  },
+  "history": {
+    "title": "Latest changes",
+    "hint": "Kept for 90 days",
+    "net_worth": "Net worth",
+    "movements": "Transactions",
+    "budgets": "Goals",
+    "INSERT": "added: {n}",
+    "UPDATE": "changed: {n}",
+    "DELETE": "removed: {n}",
+    "undo": "Undo",
+    "undone": "Undone",
+    "isUndo": "Undid another change",
+    "empty": "Nothing changed in the last 90 days.",
+    "error": "The history did not load.",
+    "confirm": "The app goes back to how it was before this change. You can redo it later.",
+    "done": "Change undone",
+    "changedSince": "Some of these lines changed later. Undo the newer change first.",
+    "failed": "Could not undo. Nothing changed.",
+    "more": "And {n} more",
+    "details": "See what changed"
   }
 }

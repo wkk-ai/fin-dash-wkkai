@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { AssetEntry, MovementEntry, BudgetEntry, Settings } from '@/types/database';
+import { AssetEntry, CountryCode, HoldingCurrency, MovementEntry, BudgetEntry, Settings } from '@/types/database';
 import { Flow, Kind, Rule, toIso, toLegacyDate } from './cashflow';
 import { NetWorthPlan, WriteMode, planNetWorthWrite } from './networth-write';
 
@@ -26,6 +26,9 @@ function mapNetWorthRow(row: {
   asset: string;
   value: number | string;
   value_curve?: number | string | null;
+  currency?: string | null;
+  country?: string | null;
+  value_local?: number | string | null;
 }): AssetEntry {
   const asset = row.asset || '';
   const productType = (row.product_type && String(row.product_type).trim()) || asset;
@@ -38,6 +41,9 @@ function mapNetWorthRow(row: {
     Asset: asset,
     Value: Number(row.value),
     ValueCurve: row.value_curve == null || row.value_curve === '' ? null : Number(row.value_curve),
+    Currency: (row.currency || 'BRL') as HoldingCurrency,
+    Country: (row.country || 'BR') as CountryCode,
+    ValueLocal: row.value_local == null ? null : Number(row.value_local),
   };
 }
 
@@ -52,6 +58,9 @@ function toNetWorthInsert(entry: AssetEntry) {
     asset,
     value: entry.Value,
     value_curve: entry.ValueCurve ?? null,
+    currency: entry.Currency ?? 'BRL',
+    country: entry.Country ?? 'BR',
+    value_local: entry.Currency && entry.Currency !== 'BRL' ? entry.ValueLocal ?? null : null,
   };
 }
 
@@ -60,7 +69,7 @@ function toNetWorthInsert(entry: AssetEntry) {
 export async function fetchNetWorth(): Promise<AssetEntry[]> {
   const { data, error } = await selectAll((a, b) => supabase
     .from('net_worth')
-    .select('id, date, classification, institution, product_type, asset, value, value_curve')
+    .select('id, date, classification, institution, product_type, asset, value, value_curve, currency, country, value_local')
     .order('date', { ascending: true })
     .order('id', { ascending: true })
     .range(a, b));

@@ -53,8 +53,8 @@ export function WealthCard({ h, className }: { h: Hub; className?: string }) {
     const pct = usePct();
     const c = useFlowColors();
     // Another currency: this card converts its own numbers, because its history can use today's rate for every
-    // month or each month's own closing rate. With each month's rate, the plan line and the "saved / earned"
-    // split do not apply (the future rate is unknown), so they give way to the rate of the month.
+    // month or each month's own closing rate. With each month's rate the plan line does
+    // not apply: the future rate is unknown.
     const fx = useCurrency();
     const coin = t(`currency.name.${fx.currency}`);
     const byMonth = fx.history === "month";
@@ -62,12 +62,17 @@ export function WealthCard({ h, className }: { h: Hub; className?: string }) {
     const foreign = converted.length > 0;
     const snapshots = foreign ? converted : h.snapshots;
     const money = foreign ? (v: number) => fx.format(Math.round(v) || 0, 0) : reais;
+    const signed = (v: number) => (Math.round(v) === 0 ? money(0) : `${v > 0 ? "+" : "−"}${money(Math.abs(v))}`);
     const compact = foreign ? fx.formatCompact : formatCompactCurrency;
     const last = snapshots[snapshots.length - 1];
     const prev = snapshots.length > 1 ? snapshots[snapshots.length - 2] : null;
     const delta = prev ? last.value - prev.value : null;
-    const found = foreign && byMonth ? null : h.returns.find((r) => r.month === last.month) || null;
-    const ret = found && foreign ? { ...found, newMoney: fx.convert(found.newMoney, last.month) ?? 0 } : found;
+    const found = h.returns.find((r) => r.month === last.month) || null;
+    // New money and gain at the month's rate; whatever is left of the change is exchange. With each month's own rate
+    // that includes what the holdings in reais gained or lost against the chosen currency.
+    const inView = (v: number) => (foreign ? fx.convert(v, last.month) ?? 0 : v);
+    const parts = found && delta != null ? { saved: inView(found.newMoney), gain: inView(found.gain), fx: delta - inView(found.newMoney) - inView(found.gain) } : null;
+    const showFx = foreign || !!h.returns.some((r) => r.fx !== 0);
     const rate = foreign ? fx.rate(last.month) : null;
     const rateBefore = foreign && byMonth && prev ? fx.rate(prev.month) : null;
     const goods = foreign ? fx.convert(h.goods, last.month) ?? 0 : h.goods;
@@ -99,21 +104,27 @@ export function WealthCard({ h, className }: { h: Hub; className?: string }) {
                     {goods > 0 && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t("hub.wealth.withGoods", { v: money(last.value + goods), goods: money(goods) })}</p>}
                 </div>
                 {delta != null && (
-                    <dl className="flex gap-6 text-sm">
+                    <dl className="grid grid-cols-2 sm:flex gap-x-6 gap-y-2 text-sm">
                         <div>
                             <dt className="text-xs text-slate-500 dark:text-slate-400">{t("hub.wealth.month")}</dt>
                             <dd className={cn("font-bold tabular-nums", delta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-500")}>{delta >= 0 ? "+" : "−"}{money(Math.abs(delta))}</dd>
                         </div>
-                        {ret && (
+                        {parts && (
                             <>
                                 <div>
                                     <dt className="text-xs text-slate-500 dark:text-slate-400">{t("hub.wealth.saved")}</dt>
-                                    <dd className="font-bold tabular-nums text-foreground">{money(ret.newMoney)}</dd>
+                                    <dd className="font-bold tabular-nums text-foreground">{signed(parts.saved)}</dd>
                                 </div>
                                 <div>
                                     <dt className="text-xs text-slate-500 dark:text-slate-400">{t("hub.wealth.earned")}</dt>
-                                    <dd className="font-bold tabular-nums text-foreground">{pct(ret.pct, 2, true)}</dd>
+                                    <dd className="font-bold tabular-nums text-foreground">{signed(parts.gain)}{prev && <span className="ml-1 text-xs font-semibold text-slate-500 dark:text-slate-400">{pct(parts.gain / prev.value, 2, true)}</span>}</dd>
                                 </div>
+                                {showFx && (
+                                    <div title={t("hub.wealth.fxHint")}>
+                                        <dt className="text-xs text-slate-500 dark:text-slate-400">{t("hub.wealth.fx")}</dt>
+                                        <dd className="font-bold tabular-nums text-foreground">{signed(parts.fx)}</dd>
+                                    </div>
+                                )}
                             </>
                         )}
                     </dl>
