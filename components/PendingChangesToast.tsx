@@ -37,7 +37,7 @@ export default function PendingChangesToast() {
 
     useEffect(() => {
         const hasPending = loadPendingData();
-        if (hasPending && hasPending.length > 0 && !isExitingRef.current) {
+        if (hasPending && !isExitingRef.current) {
             const now = Date.now();
             const cooldownPassed =
                 lastHiddenAtRef.current === null ||

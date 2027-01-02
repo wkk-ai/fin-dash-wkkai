@@ -12,6 +12,8 @@ export interface AssetEntry {
   Value: number;
   /** Public bonds only: value "na curva" (bought rate kept to maturity). Null = same as Value. */
   ValueCurve?: number | null;
+  /** Database id (present once saved). */
+  Id?: string;
 }
 
 export interface MovementEntry {

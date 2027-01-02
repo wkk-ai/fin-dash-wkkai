@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from core.engine import CLASSES, _hid, analyse
-from core.history import Store, dash_date, parse_dash_date
+from core.history import Store, dash_date, default_month, parse_dash_date
 from core.screens import INSTITUTIONS
 from core.vision import Page
 
@@ -42,6 +42,13 @@ def parse_money(v: Any) -> Optional[float]:
     except ValueError:
         return None
     return f if abs(f) < 1e12 else None
+
+
+def parse_iso(s: str) -> Optional[date]:
+    try:
+        return date.fromisoformat(s)
+    except ValueError:
+        return None
 
 
 class App:
@@ -83,6 +90,14 @@ class App:
         self.store.months_dir.mkdir(parents=True, exist_ok=True)
         for m, rs in by_month.items():
             self.store.save_month(m, rs, source="fintrack")
+
+    def drop_old_month(self, today: Optional[date] = None) -> bool:
+        """A month already sent and saved in FinTrack is done: once the next one opens, start empty."""
+        sent = parse_iso(self.saved_month)
+        if not sent or sent not in self.store.months() or default_month(today or date.today()) <= sent:
+            return False
+        self.clear()
+        return True
 
     def set_settings(self, s: dict) -> None:
         if isinstance(s, dict) and s:
@@ -220,6 +235,8 @@ class App:
                 note = f"Valor na curva não calculado ({e})."
         self.store.save_month(m, rows)
         self.saved_month = res["month"]
+        # These prints belong to this month from now on: opening the page in the next one must not move them.
+        self.month = res["month"][:7]
         self.persist()
         return {"date": dash_date(m), "rows": rows, "note": note}
 
@@ -245,6 +262,7 @@ def start(history_json: str, settings_json: str):
     global APP
     APP = App()
     APP.load_history(json.loads(history_json or "[]"))
+    APP.drop_old_month()
     APP.set_settings(json.loads(settings_json or "{}"))
     return APP.result()
 

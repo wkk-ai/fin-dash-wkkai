@@ -2,9 +2,12 @@
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useTranslation } from "@/lib/i18n";
-import { AssetEntry, Settings, BudgetEntry, MovementEntry } from "@/types/database";
+import { AssetEntry, Settings, BudgetEntry } from "@/types/database";
 import { parseCustomDate } from "@/lib/utils";
-import { savePendingData, loadPendingData as getPendingData, clearPendingData } from "@/lib/pending-storage";
+import { PendingEdits, savePendingData, loadPendingData, clearPendingData, isPending } from "@/lib/pending-storage";
+import { downloadJson, readBackup, restoreBackup } from "@/lib/backup";
+import { type Backup, parseBackup } from "@/lib/backup-file";
+import type { WriteMode } from "@/lib/networth-write";
 import Portal from "@/components/Portal";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { DataReviewModal, ProcessedRow } from "@/components/DataReviewModal";
@@ -22,7 +25,9 @@ import {
     fetchNetWorth,
     fetchMovements as fetchMovementsData,
     fetchSettings as fetchSettingsData,
-    replaceNetWorth,
+    applyNetWorth,
+    renameNetWorthField,
+    saveNetWorthRows,
     renameMovementCategory,
     replaceBudgets as replaceBudgetsData,
     saveCustomTags,
@@ -51,7 +56,7 @@ const TAG_SAVE_TYPE: Record<TagKind, string> = {
     expense: "expense_category",
 };
 
-const DATA_FIELD: Record<"classification" | "institution" | "product" | "asset", keyof AssetEntry> = {
+const DATA_FIELD: Record<"classification" | "institution" | "product" | "asset", "Classification" | "Institution" | "ProductType" | "Asset"> = {
     classification: "Classification",
     institution: "Institution",
     product: "ProductType",
@@ -67,29 +72,29 @@ function sortData(rows: AssetEntry[]): AssetEntry[] {
     });
 }
 
-function rowSignature(row: AssetEntry): string {
-    return `${row.Date}|${row.Classification}|${row.Institution}|${row.ProductType || row.Asset}|${row.Asset}|${row.Value}`;
-}
+const DATA_COLUMN = { classification: "classification", institution: "institution", product: "product_type", asset: "asset" } as const;
 
-function rowIdentity(row: AssetEntry): string {
-    return `${row.Date}|${row.Classification}|${row.Institution}|${row.ProductType || row.Asset}|${row.Asset}`;
-}
+const sameRow = (a: AssetEntry, b: AssetEntry) =>
+    a.Date === b.Date && a.Classification === b.Classification && a.Institution === b.Institution &&
+    a.ProductType === b.ProductType && a.Asset === b.Asset && a.Value === b.Value && (a.ValueCurve ?? null) === (b.ValueCurve ?? null);
 
-function computePreviewStats(original: AssetEntry[], current: AssetEntry[]) {
-    const origSigs = new Set(original.map(rowSignature));
-    const currSigs = new Set(current.map(rowSignature));
-    const added = current.filter((r) => !origSigs.has(rowSignature(r))).length;
-    const removed = original.filter((r) => !currSigs.has(rowSignature(r))).length;
-    let changed = 0;
-    current.forEach((r) => {
-        const orig = original.find((o) => rowIdentity(o) === rowIdentity(r));
-        if (orig && orig.Value !== r.Value) changed++;
+/** What the table holds that the database does not: the touched rows only. */
+function pendingEdits(original: AssetEntry[], current: AssetEntry[]): PendingEdits {
+    const now = new Map(current.map((r) => [r.Id!, r]));
+    const out: PendingEdits = { edited: {}, removed: [] };
+    original.forEach((o) => {
+        const c = now.get(o.Id!);
+        if (!c) out.removed.push(o.Id!);
+        else if (!sameRow(o, c)) out.edited[o.Id!] = c;
     });
-    return { added, removed, changed, count: current.length };
+    return out;
 }
+
+const withEdits = (rows: AssetEntry[], p: PendingEdits) =>
+    rows.filter((r) => !p.removed.includes(r.Id!)).map((r) => p.edited[r.Id!] ?? r);
 
 export default function SettingsPage() {
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
     const { user, signOut } = useAuth();
 
     const [data, setData] = useState<AssetEntry[]>([]);
@@ -102,10 +107,10 @@ export default function SettingsPage() {
         expenseCategories: [],
     });
     const [budgets, setBudgets] = useState<BudgetEntry[]>([]);
-    const [movements, setMovements] = useState<MovementEntry[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [renaming, setRenaming] = useState(false);
     const [saving, setSaving] = useState(false);
-    const [hasUserEdited, setHasUserEdited] = useState(false);
     const [activeTab, setActiveTab] = useState<SettingsTab>("tags");
     const [newClassification, setNewClassification] = useState("");
     const [newInstitution, setNewInstitution] = useState("");
@@ -125,8 +130,11 @@ export default function SettingsPage() {
     const [importReviewOpen, setImportReviewOpen] = useState(false);
     const [importReviewData, setImportReviewData] = useState<ProcessedRow[]>([]);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const hasUserEditedRef = useRef(false);
-    const originalDataRef = useRef<AssetEntry[]>([]);
+    const [original, setOriginal] = useState<AssetEntry[]>([]);
+    /** The row being edited, as it was when the pencil was clicked (for the X). */
+    const beforeEditRef = useRef<AssetEntry | null>(null);
+    const pending = useMemo(() => pendingEdits(original, data), [original, data]);
+    const hasUserEdited = isPending(pending);
 
     const [sortConfig, setSortConfig] = useState<{ key: keyof AssetEntry; direction: "asc" | "desc" } | null>({
         key: "Date",
@@ -165,50 +173,45 @@ export default function SettingsPage() {
     const [dbIncomeCategories, setDbIncomeCategories] = useState<string[]>([]);
     const [dbExpenseCategories, setDbExpenseCategories] = useState<string[]>([]);
 
-    const markEdited = useCallback(() => {
-        hasUserEditedRef.current = true;
-        setHasUserEdited(true);
-    }, []);
-
-    const markSaved = useCallback(() => {
-        hasUserEditedRef.current = false;
-        setHasUserEdited(false);
-    }, []);
-
     const toast = useCallback((message: string) => {
         window.dispatchEvent(new CustomEvent("show-success-toast", { detail: { message } }));
     }, []);
 
-    const fetchData = async () => {
-        setLoading(true);
+    const showError = useCallback((message: string) => {
+        setModalConfig({
+            isOpen: true, title: t("settings.error"), message, confirmLabel: t("common.ok"), variant: "danger",
+            onConfirm: () => setModalConfig((prev) => ({ ...prev, isOpen: false })),
+        });
+    }, [t]);
+
+    /** Everything fresh from the database; unsaved table edits are kept on top of it. */
+    const fetchData = useCallback(async (quiet = false) => {
+        if (!quiet) setLoading(true);
+        setLoadFailed(false);
         try {
             const [dbData, settingsData, movementsResult] = await Promise.all([
                 fetchNetWorth(),
                 fetchSettingsData(),
                 fetchMovementsData(),
             ]);
-
             const sorted = sortData(dbData);
-            setData(sorted);
-            originalDataRef.current = [...sorted];
+            const draft = loadPendingData();
+            setEditingRowIndex(null);
+            setOriginal(sorted);
+            setData(draft ? withEdits(sorted, draft) : sorted);
             setSettings(settingsData);
             setBudgets(movementsResult.budgets || []);
-            setMovements(movementsResult.movements);
-
-            const usedIncome = Array.from(
-                new Set(movementsResult.movements.filter((m) => m.Type === "Income").map((m) => m.Category))
-            ).filter(Boolean) as string[];
-            const usedExpense = Array.from(
-                new Set(movementsResult.movements.filter((m) => m.Type === "Expense").map((m) => m.Category))
-            ).filter(Boolean) as string[];
-            setDbIncomeCategories(usedIncome);
-            setDbExpenseCategories(usedExpense);
+            const used = (type: string) => Array.from(new Set(movementsResult.movements.filter((m) => m.Type === type).map((m) => m.Category))).filter(Boolean);
+            setDbIncomeCategories(used("Income"));
+            setDbExpenseCategories(used("Expense"));
         } catch (e) {
             console.error(e);
+            // An empty screen would invite a save over the real history: say it failed instead.
+            setLoadFailed(true);
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
         if (data.length > 0) {
@@ -222,54 +225,20 @@ export default function SettingsPage() {
     }, [data]);
 
     useEffect(() => {
-        const pending = getPendingData();
-        if (pending && pending.length > 0) {
-            hasUserEditedRef.current = true;
-            setHasUserEdited(true);
-            const sorted = sortData(pending);
-            setData(sorted);
-            setDbClassifications(Array.from(new Set(pending.map((r) => r.Classification))).filter(Boolean) as string[]);
-            setDbInstitutions(Array.from(new Set(pending.map((r) => r.Institution))).filter(Boolean) as string[]);
-            setDbProductTypes(
-                Array.from(new Set(pending.map((r) => r.ProductType || r.Asset))).filter(Boolean) as string[]
-            );
-            setDbAssets(Array.from(new Set(pending.map((r) => r.Asset))).filter(Boolean) as string[]);
-            fetchSettingsData().then(setSettings).catch(console.error);
-            setLoading(false);
-        } else {
-            markSaved();
-            clearPendingData();
-            fetchData();
-        }
-
-        const handleAdd = (e: Event) => {
-            const newRow = (e as CustomEvent).detail as AssetEntry | undefined;
-            if (newRow) {
-                markEdited();
-                setData((prev) => sortData([newRow, ...prev]));
-                if (newRow.Classification) setDbClassifications((prev) => Array.from(new Set([...prev, newRow.Classification])));
-                if (newRow.Institution) setDbInstitutions((prev) => Array.from(new Set([...prev, newRow.Institution])));
-                if (newRow.ProductType || newRow.Asset) {
-                    setDbProductTypes((prev) =>
-                        Array.from(new Set([...prev, newRow.ProductType || newRow.Asset]))
-                    );
-                }
-                if (newRow.Asset) setDbAssets((prev) => Array.from(new Set([...prev, newRow.Asset])));
-            } else {
-                clearPendingData();
-                fetchData();
-            }
+        void fetchData();
+        // Rows added with the + are already in the database: read it again.
+        const refresh = () => void fetchData(true);
+        window.addEventListener("asset-added", refresh);
+        window.addEventListener("movement-added", refresh);
+        return () => {
+            window.removeEventListener("asset-added", refresh);
+            window.removeEventListener("movement-added", refresh);
         };
-
-        window.addEventListener("asset-added", handleAdd);
-        return () => window.removeEventListener("asset-added", handleAdd);
-    }, [markEdited, markSaved]);
+    }, [fetchData]);
 
     useEffect(() => {
-        if (hasUserEditedRef.current && data.length > 0) {
-            savePendingData(data);
-        }
-    }, [data]);
+        if (!loading && !loadFailed) savePendingData(pending);
+    }, [pending, loading, loadFailed]);
 
     const dataRows: DataSectionRow[] = useMemo(() => {
         let result = data.map((row, originalIndex) => ({ row, originalIndex }));
@@ -352,12 +321,12 @@ export default function SettingsPage() {
             }
 
             await Promise.all([
-                saveCustomTags("classification", settings.classifications),
-                saveCustomTags("institution", settings.institutions),
-                saveCustomTags("product_type", settings.productTypes),
-                saveCustomTags("asset", settings.assets),
-                saveCustomTags("income_category", settings.incomeCategories),
-                saveCustomTags("expense_category", settings.expenseCategories),
+                saveCustomTags("classification", settings.classifications, dbClassifications),
+                saveCustomTags("institution", settings.institutions, dbInstitutions),
+                saveCustomTags("product_type", settings.productTypes, dbProductTypes),
+                saveCustomTags("asset", settings.assets, dbAssets),
+                saveCustomTags("income_category", settings.incomeCategories, dbIncomeCategories),
+                saveCustomTags("expense_category", settings.expenseCategories, dbExpenseCategories),
             ]);
 
             const msgKey =
@@ -375,6 +344,7 @@ export default function SettingsPage() {
             toast(t(msgKey));
         } catch (e) {
             console.error(e);
+            showError(t("settings.saveError"));
         } finally {
             setSavingSettings({ type: null });
         }
@@ -388,115 +358,40 @@ export default function SettingsPage() {
         }));
     };
 
-    const renameTag = async (kind: TagKind, oldName: string, newName: string) => {
-        const trimmed = newName.trim();
-        if (!trimmed || trimmed === oldName) return;
-
+    /**
+     * Rename a tag, or merge it into another one: a single update in the database for every row that uses it,
+     * never a rewrite of the history. One at a time; the menus are locked while it runs.
+     */
+    const renameTag = async (kind: TagKind, from: string, newName: string, doneKey = "settings.tagRenamed") => {
+        const to = newName.trim();
+        if (!to || to === from || renaming) return;
         const key = SETTINGS_KEY[kind];
-        const newList = Array.from(new Set(settings[key].map((x) => (x === oldName ? trimmed : x)))).sort((a, b) =>
-            a.localeCompare(b)
-        );
-        setSettings((prev) => ({ ...prev, [key]: newList }));
-
+        const newList = Array.from(new Set(settings[key].map((x) => (x === from ? to : x))));
+        setRenaming(true);
         try {
-            if (kind === "classification" || kind === "institution" || kind === "product" || kind === "asset") {
-                const field = DATA_FIELD[kind];
-                const updated = data.map((row) => (row[field] === oldName ? { ...row, [field]: trimmed } : row));
-                await replaceNetWorth(updated);
-                setData(updated);
-                originalDataRef.current = [...updated];
-                markSaved();
-                clearPendingData();
-                if (kind === "classification") {
-                    setDbClassifications((prev) => prev.map((x) => (x === oldName ? trimmed : x)));
-                } else if (kind === "institution") {
-                    setDbInstitutions((prev) => prev.map((x) => (x === oldName ? trimmed : x)));
-                } else if (kind === "product") {
-                    setDbProductTypes((prev) => prev.map((x) => (x === oldName ? trimmed : x)));
-                } else {
-                    setDbAssets((prev) => prev.map((x) => (x === oldName ? trimmed : x)));
+            if (kind === "income" || kind === "expense") {
+                await renameMovementCategory(kind === "income" ? "Income" : "Expense", from, to);
+                if (kind === "expense" && budgets.some((b) => b.Category === from)) {
+                    const sum = budgets.filter((b) => b.Category === from || b.Category === to).reduce((a, b) => a + b.Budget, 0);
+                    await replaceBudgetsData([...budgets.filter((b) => b.Category !== from && b.Category !== to), { Category: to, Budget: sum }]);
                 }
             } else {
-                const movType = kind === "income" ? "Income" : "Expense";
-                const updated = movements.map((m) =>
-                    m.Category === oldName && m.Type === movType ? { ...m, Category: trimmed } : m
-                );
-                await renameMovementCategory(movType, oldName, trimmed);
-                setMovements(updated);
-                if (kind === "income") {
-                    setDbIncomeCategories((prev) => prev.map((x) => (x === oldName ? trimmed : x)));
-                } else {
-                    setDbExpenseCategories((prev) => prev.map((x) => (x === oldName ? trimmed : x)));
-                    const updatedBudgets = budgets.map((b) =>
-                        b.Category === oldName ? { ...b, Category: trimmed } : b
-                    );
-                    setBudgets(updatedBudgets);
-                    await replaceBudgetsData(updatedBudgets.filter((b) => newList.includes(b.Category)));
-                }
-            }
-
-            await saveCustomTags(TAG_SAVE_TYPE[kind], newList);
-            toast(t("settings.tagRenamed"));
-        } catch (e) {
-            console.error(e);
-        }
-    };
-
-    const executeMergeTag = async (kind: TagKind, from: string, into: string) => {
-        if (from === into) return;
-
-        const key = SETTINGS_KEY[kind];
-        const newList = settings[key]
-            .filter((x) => x !== from)
-            .map((x) => (x === from ? into : x));
-        const uniqueList = Array.from(new Set(newList)).sort((a, b) => a.localeCompare(b));
-        setSettings((prev) => ({ ...prev, [key]: uniqueList }));
-
-        try {
-            if (kind === "classification" || kind === "institution" || kind === "product" || kind === "asset") {
+                await renameNetWorthField(DATA_COLUMN[kind], from, to);
+                // Unsaved edits that still carry the old name follow the rename.
                 const field = DATA_FIELD[kind];
-                const updated = data.map((row) => (row[field] === from ? { ...row, [field]: into } : row));
-                await replaceNetWorth(updated);
-                setData(updated);
-                originalDataRef.current = [...updated];
-                markSaved();
-                clearPendingData();
-                if (kind === "classification") {
-                    setDbClassifications((prev) => prev.filter((x) => x !== from));
-                } else if (kind === "institution") {
-                    setDbInstitutions((prev) => prev.filter((x) => x !== from));
-                } else if (kind === "product") {
-                    setDbProductTypes((prev) => prev.filter((x) => x !== from));
-                } else {
-                    setDbAssets((prev) => prev.filter((x) => x !== from));
-                }
-            } else {
-                const movType = kind === "income" ? "Income" : "Expense";
-                const updated = movements.map((m) =>
-                    m.Category === from && m.Type === movType ? { ...m, Category: into } : m
-                );
-                await renameMovementCategory(movType, from, into);
-                setMovements(updated);
-                if (kind === "income") {
-                    setDbIncomeCategories((prev) => prev.filter((x) => x !== from));
-                } else {
-                    setDbExpenseCategories((prev) => prev.filter((x) => x !== from));
-                    const fromBudget = budgets.find((b) => b.Category === from);
-                    const intoBudget = budgets.find((b) => b.Category === into);
-                    const others = budgets.filter((b) => b.Category !== from && b.Category !== into);
-                    const merged = [
-                        ...others,
-                        { Category: into, Budget: (intoBudget?.Budget || 0) + (fromBudget?.Budget || 0) },
-                    ];
-                    setBudgets(merged);
-                    await replaceBudgetsData(merged.filter((b) => uniqueList.includes(b.Category)));
-                }
+                const swap = (r: AssetEntry) => (r[field] === from ? { ...r, [field]: to } : r);
+                const edited = Object.fromEntries(Object.entries(pending.edited).map(([id, r]) => [id, swap(r)]));
+                savePendingData({ ...pending, edited });
             }
-
-            await saveCustomTags(TAG_SAVE_TYPE[kind], uniqueList);
-            toast(t("settings.tagMerged"));
+            const inUse = { classification: dbClassifications, institution: dbInstitutions, product: dbProductTypes, asset: dbAssets, income: dbIncomeCategories, expense: dbExpenseCategories }[kind];
+            await saveCustomTags(TAG_SAVE_TYPE[kind], newList, inUse.includes(from) ? [...inUse, to] : inUse);
+            toast(t(doneKey));
         } catch (e) {
             console.error(e);
+            showError(t("settings.saveError"));
+        } finally {
+            await fetchData(true);
+            setRenaming(false);
         }
     };
 
@@ -509,7 +404,7 @@ export default function SettingsPage() {
             variant: "danger",
             onConfirm: () => {
                 setModalConfig((prev) => ({ ...prev, isOpen: false }));
-                void executeMergeTag(kind, from, into);
+                void renameTag(kind, from, into, "settings.tagMerged");
             },
         });
     };
@@ -537,7 +432,6 @@ export default function SettingsPage() {
     };
 
     const handleDataChange = (originalIndex: number, field: keyof AssetEntry, value: string | number) => {
-        markEdited();
         setData((prev) => {
             const next = [...prev];
             if (field === "Value") {
@@ -549,6 +443,18 @@ export default function SettingsPage() {
         });
     };
 
+    const startEdit = (index: number | null) => {
+        beforeEditRef.current = index == null ? null : data[index];
+        setEditingRowIndex(index);
+    };
+
+    /** The X: the row goes back to what it was when the pencil was clicked. */
+    const cancelEdit = () => {
+        const before = beforeEditRef.current;
+        if (before) setData((prev) => prev.map((r) => (r.Id === before.Id ? before : r)));
+        startEdit(null);
+    };
+
     const saveBudgets = async () => {
         setSavingSettings({ type: "budget" });
         try {
@@ -556,6 +462,7 @@ export default function SettingsPage() {
             toast(t("settings.goalsSaved"));
         } catch (e) {
             console.error(e);
+            showError(t("settings.saveError"));
         } finally {
             setSavingSettings({ type: null });
         }
@@ -564,22 +471,15 @@ export default function SettingsPage() {
     const executeSave = async () => {
         setSaving(true);
         try {
-            await replaceNetWorth(data);
-            markSaved();
+            await applyNetWorth({ upsert: Object.values(pending.edited), remove: pending.removed });
             clearPendingData();
-            originalDataRef.current = [...data];
+            setOriginal(data);
+            startEdit(null);
             window.dispatchEvent(new CustomEvent("pending-saved"));
             toast(t("settings.dbSaved"));
         } catch (e) {
             console.error(e);
-            setModalConfig({
-                isOpen: true,
-                title: t("settings.error"),
-                message: t("settings.saveError"),
-                confirmLabel: t("common.ok"),
-                onConfirm: () => setModalConfig((prev) => ({ ...prev, isOpen: false })),
-                variant: "danger",
-            });
+            showError(t("settings.saveError"));
         } finally {
             setSaving(false);
         }
@@ -601,7 +501,7 @@ export default function SettingsPage() {
         setModalConfig({
             isOpen: true,
             title: t("settings.saveChangesConfirm"),
-            message: t("settings.saveConfirmMessage", { count: data.length }),
+            message: t("settings.saveConfirmMessage", { changed: Object.keys(pending.edited).length, removed: pending.removed.length }),
             confirmLabel: t("common.save"),
             variant: "primary",
             onConfirm: () => {
@@ -612,7 +512,7 @@ export default function SettingsPage() {
     };
 
     const showPreview = () => {
-        const stats = computePreviewStats(originalDataRef.current, data);
+        const stats = { removed: pending.removed.length, changed: Object.keys(pending.edited).length, count: data.length };
         setModalConfig({
             isOpen: true,
             title: t("settings.previewTitle"),
@@ -634,12 +534,8 @@ export default function SettingsPage() {
             confirmLabel: t("common.delete"),
             variant: "danger",
             onConfirm: () => {
-                markEdited();
-                setData((prev) => {
-                    const next = [...prev];
-                    next.splice(originalIndex, 1);
-                    return next;
-                });
+                startEdit(null);
+                setData((prev) => prev.filter((_, i) => i !== originalIndex));
                 setModalConfig((prev) => ({ ...prev, isOpen: false }));
             },
         });
@@ -664,16 +560,7 @@ export default function SettingsPage() {
     const parseImportRows = async (file: File): Promise<AssetEntry[]> => {
         const ext = file.name.split(".").pop()?.toLowerCase() || "";
         if (ext === "json") {
-            const text = await file.text();
-            const parsed = JSON.parse(text) as { netWorth?: AssetEntry[] };
-            if (parsed.netWorth && Array.isArray(parsed.netWorth)) {
-                return parsed.netWorth.map((r) => ({
-                    ...r,
-                    ProductType: r.ProductType || r.Asset || "",
-                    Institution: r.Institution || "",
-                }));
-            }
-            const result = parsePortfolioCsv(text);
+            const result = parsePortfolioCsv(await file.text());
             if (!result.ok) throw new Error(result.error);
             return result.rows;
         }
@@ -701,6 +588,12 @@ export default function SettingsPage() {
 
         setImporting(true);
         try {
+            if (/\.json$/i.test(file.name)) {
+                let json: unknown = null;
+                try { json = JSON.parse(await file.text()); } catch { /* reported by the reader below */ }
+                const backup = parseBackup(json);
+                if (backup) return askRestore(backup);
+            }
             const rows = await parseImportRows(file);
             setImportReviewData(
                 rows.map((r, i) => ({
@@ -710,7 +603,7 @@ export default function SettingsPage() {
                     Category: "",
                     Classification: r.Classification,
                     Institution: r.Institution,
-                    ProductType: r.ProductType || r.Asset,
+                    ProductType: r.ProductType,
                     Asset: r.Asset,
                     Value: r.Value,
                     ValueCurve: r.ValueCurve ?? null,
@@ -732,72 +625,71 @@ export default function SettingsPage() {
         }
     };
 
-    const handleConfirmImport = async (processedRows: ProcessedRow[], mode: "append" | "overwrite") => {
+    const handleConfirmImport = async (processedRows: ProcessedRow[], mode: WriteMode) => {
         setImporting(true);
         try {
-            const entries: AssetEntry[] = processedRows.map((r) => {
-                const asset = r.Asset || "";
-                const productType =
-                    (r as ProcessedRow & { ProductType?: string }).ProductType || asset;
-                return {
-                    Date: r.Date,
-                    Classification: r.Classification || "",
-                    Institution: (r as ProcessedRow & { Institution?: string }).Institution || "",
-                    ProductType: productType,
-                    Asset: asset,
-                    Value: r.Value,
-                    ValueCurve: r.ValueCurve ?? null,
-                };
-            });
-            const next = mode === "append" ? sortData([...data, ...entries]) : sortData(entries);
-            await replaceNetWorth(next);
-            setData(next);
-            originalDataRef.current = [...next];
-            markSaved();
-            clearPendingData();
+            await saveNetWorthRows(processedRows.map((r) => ({
+                Date: r.Date,
+                Classification: r.Classification || "",
+                Institution: r.Institution || "",
+                ProductType: r.ProductType || "",
+                Asset: r.Asset || "",
+                Value: r.Value,
+                ValueCurve: r.ValueCurve ?? null,
+            })), mode);
             setImportReviewOpen(false);
             toast(t("settings.importSuccess"));
+            window.dispatchEvent(new CustomEvent("asset-added"));
         } catch (err) {
             console.error(err);
-            setModalConfig({
-                isOpen: true,
-                title: t("settings.error"),
-                message: t("settings.importError"),
-                confirmLabel: t("common.ok"),
-                onConfirm: () => setModalConfig((prev) => ({ ...prev, isOpen: false })),
-                variant: "danger",
-            });
+            showError(t("settings.importError"));
         } finally {
             setImporting(false);
         }
     };
 
+    const fileDay = () => new Date().toISOString().slice(0, 10);
+
     const onBackupJson = async () => {
         try {
-            let movs = movements;
-            let buds = budgets;
-            if (movs.length === 0) {
-                const result = await fetchMovementsData();
-                movs = result.movements;
-                buds = result.budgets;
-            }
-            const payload = {
-                exportedAt: new Date().toISOString(),
-                netWorth: data,
-                movements: movs,
-                budgets: buds,
-                settings,
-            };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(blob);
-            link.download = `fintrack-backup-${new Date().toISOString().slice(0, 10)}.json`;
-            link.click();
-            URL.revokeObjectURL(link.href);
+            const backup = await readBackup();
+            downloadJson(backup, `fintrack-backup-${fileDay()}.json`);
             toast(t("settings.backupDone"));
         } catch (e) {
             console.error(e);
+            showError(t("settings.backupError"));
         }
+    };
+
+    /** A backup file replaces everything, so it asks first and keeps a copy of what is there now. */
+    const askRestore = (backup: Backup) => {
+        const n = (k: keyof Backup["tables"]) => backup.tables[k]?.length ?? 0;
+        const when = backup.exportedAt ? new Date(backup.exportedAt).toLocaleDateString(locale) : "?";
+        setModalConfig({
+            isOpen: true,
+            title: t("settings.restoreTitle"),
+            message: t("settings.restoreMessage", { when, worth: n("net_worth"), moves: n("movements"), goals: n("budgets"), plan: t(n("plan_settings") ? "settings.restorePlanYes" : "settings.restorePlanNo") }),
+            confirmLabel: t("settings.restoreConfirm"),
+            variant: "danger",
+            onConfirm: () => {
+                setModalConfig((prev) => ({ ...prev, isOpen: false }));
+                void (async () => {
+                    setImporting(true);
+                    try {
+                        downloadJson(await readBackup(), `fintrack-antes-de-restaurar-${fileDay()}.json`);
+                        await restoreBackup(backup);
+                        clearPendingData();
+                        toast(t("settings.restoreDone"));
+                        window.dispatchEvent(new CustomEvent("asset-added"));
+                    } catch (e) {
+                        console.error(e);
+                        showError(t("settings.restoreError"));
+                    } finally {
+                        setImporting(false);
+                    }
+                })();
+            },
+        });
     };
 
     const downloadFile = (format: "csv" | "xlsx") => {
@@ -956,6 +848,19 @@ export default function SettingsPage() {
         return <SettingsSkeleton />;
     }
 
+    if (loadFailed) {
+        return (
+            <div className="flex flex-col items-center justify-center gap-3 py-20 px-6 text-center">
+                <span className="material-symbols-outlined text-[40px] text-slate-400">cloud_off</span>
+                <p className="text-base font-bold text-foreground">{t("settings.loadError")}</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">{t("settings.loadErrorHint")}</p>
+                <button type="button" onClick={() => void fetchData()} className="mt-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-primary/90">
+                    {t("closing.retry")}
+                </button>
+            </div>
+        );
+    }
+
     return (
         <div className="w-full flex flex-col gap-8 pb-20">
             <div className="animate-in slide-in-from-bottom-2 fade-in duration-500">
@@ -980,6 +885,7 @@ export default function SettingsPage() {
                         onRemove={(name) => removeTag("classification", name, dbClassifications.includes(name), "settings.classInUse")}
                         onRename={(oldName, newName) => void renameTag("classification", oldName, newName)}
                         onMerge={(from, into) => mergeTag("classification", from, into)}
+                        locked={renaming}
                         saving={savingSettings.type === "classification"}
                         onSave={() => void saveSettingsSection("classification")}
                         emptyHint={t("settings.classPlaceholder")}
@@ -997,6 +903,7 @@ export default function SettingsPage() {
                         onRemove={(name) => removeTag("institution", name, dbInstitutions.includes(name), "settings.institutionInUse")}
                         onRename={(oldName, newName) => void renameTag("institution", oldName, newName)}
                         onMerge={(from, into) => mergeTag("institution", from, into)}
+                        locked={renaming}
                         saving={savingSettings.type === "institution"}
                         onSave={() => void saveSettingsSection("institution")}
                         emptyHint={t("settings.institutionPlaceholder")}
@@ -1014,6 +921,7 @@ export default function SettingsPage() {
                         onRemove={(name) => removeTag("product", name, dbProductTypes.includes(name), "settings.productInUse")}
                         onRename={(oldName, newName) => void renameTag("product", oldName, newName)}
                         onMerge={(from, into) => mergeTag("product", from, into)}
+                        locked={renaming}
                         saving={savingSettings.type === "product"}
                         onSave={() => void saveSettingsSection("product")}
                         emptyHint={t("settings.productPlaceholder")}
@@ -1031,6 +939,7 @@ export default function SettingsPage() {
                         onRemove={(name) => removeTag("asset", name, dbAssets.includes(name), "settings.assetInUse")}
                         onRename={(oldName, newName) => void renameTag("asset", oldName, newName)}
                         onMerge={(from, into) => mergeTag("asset", from, into)}
+                        locked={renaming}
                         saving={savingSettings.type === "asset"}
                         onSave={() => void saveSettingsSection("asset")}
                         emptyHint={t("settings.assetNamePlaceholder")}
@@ -1048,6 +957,7 @@ export default function SettingsPage() {
                         onRemove={(name) => removeTag("income", name, dbIncomeCategories.includes(name), "settings.categoryInUse")}
                         onRename={(oldName, newName) => void renameTag("income", oldName, newName)}
                         onMerge={(from, into) => mergeTag("income", from, into)}
+                        locked={renaming}
                         saving={savingSettings.type === "income"}
                         onSave={() => void saveSettingsSection("income")}
                     />
@@ -1064,6 +974,7 @@ export default function SettingsPage() {
                         onRemove={(name) => removeTag("expense", name, dbExpenseCategories.includes(name), "settings.categoryInUse")}
                         onRename={(oldName, newName) => void renameTag("expense", oldName, newName)}
                         onMerge={(from, into) => mergeTag("expense", from, into)}
+                        locked={renaming}
                         saving={savingSettings.type === "expense"}
                         onSave={() => void saveSettingsSection("expense")}
                     />
@@ -1092,7 +1003,8 @@ export default function SettingsPage() {
                     productTypes={settings.productTypes}
                     assets={settings.assets}
                     editingRowIndex={editingRowIndex}
-                    onEditingRowIndexChange={setEditingRowIndex}
+                    onEditingRowIndexChange={startEdit}
+                    onCancelEdit={cancelEdit}
                     onDataChange={handleDataChange}
                     sortConfig={sortConfig}
                     onSort={handleSort}
