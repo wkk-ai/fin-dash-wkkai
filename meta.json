@@ -1,0 +1,20 @@
+{
+ "generated_at": "2027-01-02T03:01:07+00:00",
+ "date": "2027-01-02",
+ "counts": {
+  "BR": 234,
+  "US": 503
+ },
+ "macro": {
+  "selic": 0.1375,
+  "ipca_12m": 0.048163533804706615,
+  "us10y": 0.051999998092651364
+ },
+ "sources": {
+  "history": "CVM DFP (Brasil) e SEC XBRL (EUA), 2026-12-27T16:11:42+00:00",
+  "BR": "Fundamentus (resultado.php)",
+  "US": "Yahoo Finance via yfinance; S&P 500 list: datasets/s-and-p-500-companies",
+  "macro": "BCB SGS 432/433; US 10y: CBOE ^TNX via Yahoo"
+ },
+ "notes": []
+}
